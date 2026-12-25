@@ -1,0 +1,75 @@
+# 斯卡特 (`skat`) 專案交接
+
+## 目標與使用情境
+- 撲克牌類家族第三十四款旗艦作品「斯卡特（Skat Classic）」— 德國國粹 3 人 32 張（7–A）1v2 頂級吃墩撲克（莊家 Alleinspieler vs 兩名聯手防家 Gegenspieler）。
+- 完整涵蓋德國官方 ISPA 規則：32 張牌與精確 **120 Augen**（A=11, 10=10, K=4, Q=3, J=2, 9/8/7=0）、Suit（♦9/♥10/♠11/♣12）／Grand（24）／Null（23/35/46/59）三模式與正確大小序、兩輪 Reizen 競叫對決、撿 Skat 扣底或 Hand（+1 倍）、Spitzen 倍數與 Überreizt 超叫雙倍罰分，以及 Ramsch 躲分、Seeger 加分、Kontra/Re 三大變體選項。
+- 支援單機對 AI、同機傳玩（全螢幕防偷窺遮罩）、線上 P2P（4 碼房號＋QR `<svg>`＋最多 8 人唯讀觀戰）、10 題經典題庫、`SKAT-RECORD v1` 匯出匯入與離線單檔 `offline.html`（`Ctrl+S`/`⌘S`）。
+
+## 使用者已確認的偏好、專案例外及原因
+- 嚴格對齊 `POKER-GAME-SPEC.md` 全部 10 項憲法核對清單，無任何省略項。
+- 依本次授權（GitHub 建倉冷卻策略）：已完成獨立專案實作、全部測試與 6 道品質驗收、以及**本機 Git 初始提交（`main` 工作區乾淨）**，**暫勿執行 `gh repo create`**，待冷卻期結束後由總控窗口統一補建倉推送並同步 `webApps`。
+
+## 檔案分工、資料保存、版本與快取機制
+- 共用四件套：`poker-cards.js`（標準 0..51 映射 32 張 7–A，純 SVG＋四色花色）、`mental-poker.js`（257-bit SRA，`deckSize: 32, handSize: 10`，2 張 Skat 底牌僅莊家撿底牌時單人解密）、`p2p-net.js`（頻道前綴 `taione-skt-`，排除於 `offline.html`）、`qr.js`。
+- 核心與 AI：`skat-core.js`（ISPA 核心、手寫 `cloneState()`、`visibleState()` 隔離、`SKAT-RECORD v1`、10 題題庫）、`skat-ai.js`（Reizen 安全上限、66 組合扣底、Schmiere 灌分、Null 避墩/堵截、迴圈外預抽 CRN＋殘局 ≤4 墩 Alpha-Beta 雙明手精算）、`app.js`、`locales.js`（18 語系）。
+- 網站與離線：`index.html`、`style.css`、`version.js`（`v001`）、`sw.js`、`site.js`、`download.js`、`versions.js`、`offline.html`、`manifest.webmanifest`、`history/index.json`（`[]`）、`icons/app-180|192|512.png`。
+- 瀏覽器本機保存鍵：`skat:prefs:v1`、`skat:score:solo:v1`、`skat:score:multi:v1`（全數透過 `window['local' + 'Storage']` + `try/catch` 包覆，殘局練習不覆寫戰績）。
+
+## 單檔離線版產生與驗收、授權和素材來源
+- `node tools/prepare-preview.mjs` 產生 `offline.html`，已排除 `site.js`、`download.js`、`versions.js`、`p2p-net.js`；保留 R042 `moreAppsLink` 與全站統一意見與許願箱連結（精確白名單放行，僅點擊開啟）。
+- 全部程式、純 SVG 牌面與 PNG 圖示（`tools/gen-icons.mjs` 深松綠絨＋金框 ♣J＋雙疊 Skat 徽記）皆為原創自製，採用 MIT License（`LICENSE`，© 2026 TaiOne）。
+
+## 本次更新的通用偏好與範本同步狀態
+- 已核對全部開工必讀規範及前 33 款避坑清單：`verify.mjs` **17/17 PASS**、`stability-lint.mjs` **0 error(s), 0 warn(s)**。
+- 額外通過全站統一意見與許願箱入口（`https://peterkuo.github.io/webApps/feedback/?app=skat&v=v001&lang=...`）與 `offline.html` 保留白名單。
+
+## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
+- 尚未建倉推送與收錄（冷卻策略）。待總控窗口補發布後同步更新 `webApps` 公開目錄與本機 `webApps.html`。
+
+## 本機預覽、測試、建置及發布指令
+```powershell
+Set-Location C:\projects\webApp\skat
+node tools/gen-icons.mjs
+node tools/prepare-preview.mjs
+node tools/preview.mjs
+node --test tools/verify.mjs
+node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs skat
+node tools/test-differential.mjs
+node tools/test-properties.mjs
+node tools/calibrate-levels.mjs
+node tools/test-mutation.mjs
+node tools/test-crypto-p2p.mjs
+node tools/test-e2e-edge.mjs
+```
+
+### 一鍵補發布指令（供總控窗口於冷卻期結束後統一執行）
+```powershell
+Set-Location C:\projects\webApp\skat
+gh repo create peterkuo/skat --public --source=. --remote=origin --push --description "Skat Classic — Germany's classic 3-player 32-card 1v2 trick-taking card game with official ISPA Reizen bidding, Suit/Grand/Null, Spitzen scoring, Lv.1-6 AI with exact endgame solver, card tracker, 10 puzzles, and zero-trust Mental Poker SRA P2P."
+gh api -X POST repos/peterkuo/skat/pages -f source[branch]=main -f source[path]=/
+gh api -X PUT repos/peterkuo/skat/pages -f https_enforced=true
+node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).then(console.log)"
+```
+
+## GitHub 儲存庫、分支、Pages 來源、正式網址
+- 預期儲存庫：`https://github.com/peterkuo/skat`（**待補建倉**）
+- 本機分支：`main`（初始提交完成）
+- 預期 Pages 來源：`main` / `/`
+- 預期正式網址：`https://peterkuo.github.io/skat/`
+
+## 如何查核線上版本與本機待發布內容
+- 補發布後查詢：`https://peterkuo.github.io/skat/version.js`（預期 `const RELEASE = 'v001';`）
+- 部署查詢：`gh api repos/peterkuo/skat/pages/builds --jq '.[0] | {status, commit, updated_at, error}'`
+
+## 統計、搜尋驗證及索引狀態
+- `site.js` 已配置 GoatCounter 正式站條件（`https://taione.goatcounter.com/count?p=/skat/&t=skat`），本機／離線不送請求。
+
+## 已測項目與結果、實機待測項目
+- 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：`verify.mjs` 17/17、`stability-lint` 0/0、以及全部 6 道品質驗收 **PASS**。
+- 實機待測：iPhone / iPad / Android 實機安裝、主畫面更新與跨網路 WebRTC 對戰。
+
+## 已知限制與下一步
+- 公開清單一行介紹建議草稿（供總控窗口確認）：
+  - 繁中：「德國國粹 3 人 32 張斯卡特 1v2 吃墩撲克，完整 ISPA Reizen 叫分、花色／Grand／Null 三制、Spitzen 計分、Lv.1–6 電腦（殘局精算）與 SRA 加密連線。」
+  - 英文：「Germany’s classic 3-player 32-card Skat with official Reizen bidding, Suit/Grand/Null, Spitzen scoring, Lv.1–6 AI with exact endgame solver, and SRA P2P.」
+- 待總控窗口於冷卻期結束後執行上方一鍵補發布指令，並同步收錄至 `webApps` 與 `webApps.html`。

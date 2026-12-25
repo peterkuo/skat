@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-felt="pine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1e8">
+  <meta name="description" content="Skat Classic — Germany’s classic 3-player 32-card 1v2 trick-taking game with official ISPA Reizen bidding, Suit/Grand/Null games, Spitzen multiplier, Ramsch/Seeger/Kontra variants, Lv.1–6 AI with exact <=4-trick solver, 4×8 card tracker, 10 puzzles, Mental Poker SRA P2P, and offline HTML.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Skat Classic">
+  <meta property="og:description" content="Play Germany’s classic 3-player 32-card Skat with official Reizen bidding, Suit/Grand/Null, Spitzen scoring, Lv.1–6 AI, card tracker, puzzles, and zero-trust Mental Poker SRA P2P.">
+  <title>Skat Classic</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./qr.js"></script>
+  <script defer src="./poker-cards.js"></script>
+  <script defer src="./mental-poker.js"></script>
+  <script defer src="./p2p-net.js"></script>
+  <script defer src="./skat-core.js"></script>
+  <script defer src="./skat-ai.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-row">
+        <h1 id="appTitle" class="app-title" data-text="appTitle">Skat Classic</h1>
+        <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
+        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+      </div>
+      <div class="top-controls">
+        <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
+        <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" aria-haspopup="dialog" title="Share">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l5 5-5 5"/>
+            <path d="M4 19v-3a6 6 0 0 1 6-6h10"/>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog" title="Help">?</button>
+      </div>
+    </header>
+
+    <!-- Main Dual-Pane Workspace (Desktop single-page; Mobile 4-tab full-screen) -->
+    <main class="workspace" data-tab="table">
+      <!-- Left Column: Felt Card Table -->
+      <section class="pane-table" aria-label="Card table">
+        <div class="table-felt">
+          <!-- Compact Table Meta Strip -->
+          <div class="table-meta-bar">
+            <span id="ruleTag" class="rule-tag">ISPA 32</span>
+            <span id="roundTag" class="round-tag">R1</span>
+            <span id="contractTag" class="contract-tag">Bidding…</span>
+            <span id="spitzenTag" class="spitzen-tag" dir="ltr" hidden></span>
+            <span id="cryptoBadge" class="crypto-badge" hidden></span>
+            <span id="hostAiBadge" class="host-ai-badge" hidden></span>
+          </div>
+
+          <!-- Declarer Augen / 61 Progress Bar -->
+          <div id="progressStrip" class="progress-strip" aria-live="polite">
+            <span id="progressLabel" class="progress-label">Bidding…</span>
+            <div class="progress-track" aria-hidden="true">
+              <div id="progressFill" class="progress-fill" style="width:0%"></div>
+              <span class="progress-mark m61" title="61"></span>
+              <span class="progress-mark m90" title="90"></span>
+            </div>
+            <span id="progressPts" class="progress-pts" dir="ltr">0/61</span>
+          </div>
+
+          <!-- Opponents Row (3-Player 1v2: Left = Seat 1, Right = Seat 2 relative to viewer) -->
+          <div class="opp-row">
+            <div id="seat1" class="seat seat-left" data-seat="1">
+              <div class="seat-chip">
+                <span class="role-dot" id="seat1Dot" aria-hidden="true"></span>
+                <span class="seat-name" id="seat1Name">West</span>
+                <span class="seat-role" id="seat1Role">AI</span>
+                <span class="seat-tag" id="seat1Tag" hidden></span>
+                <span class="seat-pos" id="seat1Pos">MH</span>
+                <span class="seat-pts" id="seat1Pts" dir="ltr">0</span>
+                <span class="seat-count" id="seat1Count" dir="ltr">10</span>
+              </div>
+              <div class="seat-backs" id="seat1Backs" aria-hidden="true"></div>
+            </div>
+
+            <div id="seat2" class="seat seat-right" data-seat="2">
+              <div class="seat-chip">
+                <span class="role-dot" id="seat2Dot" aria-hidden="true"></span>
+                <span class="seat-name" id="seat2Name">East</span>
+                <span class="seat-role" id="seat2Role">AI</span>
+                <span class="seat-tag" id="seat2Tag" hidden></span>
+                <span class="seat-pos" id="seat2Pos">HH</span>
+                <span class="seat-pts" id="seat2Pts" dir="ltr">0</span>
+                <span class="seat-count" id="seat2Count" dir="ltr">10</span>
+              </div>
+              <div class="seat-backs" id="seat2Backs" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Center Arena: Turn Banner + 3-Seat Trick Triangle + Ouvert Display -->
+          <div class="center-arena">
+            <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+
+            <div id="skatCenterBox" class="skat-center-box" hidden>
+              <div class="skat-mini-backs" aria-hidden="true">
+                <span class="pcard-mini-back"></span>
+                <span class="pcard-mini-back"></span>
+              </div>
+              <span id="skatCenterText" class="skat-center-text">Skat (2)</span>
+            </div>
+
+            <div id="trickArena" class="trick-arena" aria-label="Current trick">
+              <div class="ta-slot ta-left" id="trickSlot1"></div>
+              <div class="ta-slot ta-right" id="trickSlot2"></div>
+              <div class="ta-slot ta-bottom" id="trickSlot0"></div>
+            </div>
+
+            <div id="ouvertStrip" class="ouvert-strip" hidden>
+              <span id="ouvertLabel" class="ouvert-label">Ouvert</span>
+              <div id="ouvertCards" class="ouvert-cards"></div>
+            </div>
+
+            <div id="centerMeta" class="center-meta" dir="ltr"></div>
+            <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
+          </div>
+
+          <!-- Puzzle Goal Banner -->
+          <div id="puzzleBanner" class="puzzle-banner" hidden>
+            <span id="puzzleTitle"></span>
+            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+          </div>
+
+          <!-- Bidding Panel (Reizen) -->
+          <div id="bidPanel" class="action-panel" hidden role="group" aria-label="Reizen bidding">
+            <div class="panel-head">
+              <strong id="bidPanelTitle" data-text="bidTitle">Reizen Bidding</strong>
+              <span id="bidPanelNote" class="panel-note"></span>
+            </div>
+            <div id="bidBtnRow" class="bid-btn-row">
+              <button id="bidPassBtn" type="button" class="call-btn call-pass" data-text="passCall">Pass</button>
+              <button id="bidHoldBtn" type="button" class="call-btn call-hold" hidden>Hold 18</button>
+              <button id="bidStepBtn" type="button" class="call-btn call-bid" hidden>Bid 18</button>
+              <div id="bidCustomWrap" class="bid-custom-wrap" hidden>
+                <select id="bidValueSelect" class="ctrl-select bid-select" aria-label="Bid value"></select>
+                <button id="bidCustomBtn" type="button" class="call-btn call-bid-alt" data-text="bidSelected">Bid</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skat Choice Panel (Pick Up vs Hand) -->
+          <div id="skatChoicePanel" class="action-panel" hidden role="group" aria-label="Skat choice">
+            <div class="panel-head">
+              <strong data-text="skatChoiceTitle">Skat (2 face-down cards)</strong>
+              <span id="skatChoiceNote" class="panel-note"></span>
+            </div>
+            <div class="choice-btn-row">
+              <button id="skatPickUpBtn" type="button" class="call-btn call-bid" data-text="skatPickUp">Pick up Skat (discard 2)</button>
+              <button id="skatHandBtn" type="button" class="call-btn call-gold" data-text="skatHand">Play Hand (+1 mult)</button>
+            </div>
+          </div>
+
+          <!-- Contract Declaration Panel -->
+          <div id="declarePanel" class="action-panel" hidden role="group" aria-label="Declare contract">
+            <div class="panel-head">
+              <strong data-text="declareTitle">Declare Contract</strong>
+              <span id="declarePreview" class="panel-note" dir="ltr"></span>
+            </div>
+            <div class="declare-type-row" dir="ltr">
+              <button type="button" class="call-btn type-btn suit-1" data-ctype="suit" data-tsuit="1">♦ 9</button>
+              <button type="button" class="call-btn type-btn suit-2" data-ctype="suit" data-tsuit="2">♥ 10</button>
+              <button type="button" class="call-btn type-btn suit-3" data-ctype="suit" data-tsuit="3">♠ 11</button>
+              <button type="button" class="call-btn type-btn suit-0" data-ctype="suit" data-tsuit="0">♣ 12</button>
+              <button type="button" class="call-btn type-btn" data-ctype="grand" data-text="gameGrand">Grand (24)</button>
+              <button type="button" class="call-btn type-btn" data-ctype="null" data-text="gameNull">Null (23)</button>
+            </div>
+            <div class="declare-opt-row">
+              <label class="opt-check" id="optSchneiderWrap"><input id="decSchneider" type="checkbox"><span data-text="optSchneider">Schneider</span></label>
+              <label class="opt-check" id="optSchwarzWrap"><input id="decSchwarz" type="checkbox"><span data-text="optSchwarz">Schwarz</span></label>
+              <label class="opt-check" id="optOuvertWrap"><input id="decOuvert" type="checkbox"><span data-text="optOuvert">Ouvert</span></label>
+              <button id="declareConfirmBtn" type="button" class="call-btn call-bid" data-text="declareConfirm">Confirm Contract</button>
+            </div>
+          </div>
+
+          <!-- Kontra / Re Panel (variant only) -->
+          <div id="kontraPanel" class="action-panel" hidden role="group" aria-label="Kontra or Re">
+            <div class="panel-head">
+              <strong data-text="kontraTitle">Kontra / Re</strong>
+              <span id="kontraNote" class="panel-note"></span>
+            </div>
+            <div class="choice-btn-row">
+              <button id="kontraSkipBtn" type="button" class="call-btn call-pass" data-text="skipBtn">No Double</button>
+              <button id="kontraDoubleBtn" type="button" class="call-btn call-gold" data-text="kontraBtn">Kontra (×2)</button>
+            </div>
+          </div>
+
+          <!-- Active Player Hand Zone (10 cards, or 12 during Discard) -->
+          <div class="self-zone">
+            <div id="seat0" class="self-meta">
+              <div class="seat-chip self-chip">
+                <span class="role-dot" id="seat0Dot" aria-hidden="true"></span>
+                <span class="seat-name" id="seat0Name">South</span>
+                <span class="seat-role" id="seat0Role">Human</span>
+                <span class="seat-tag" id="seat0Tag" hidden></span>
+                <span class="seat-pos" id="seat0Pos">VH</span>
+                <span class="seat-pts" id="seat0Pts" dir="ltr">0</span>
+                <span class="seat-count" id="seat0Count" dir="ltr">10</span>
+              </div>
+              <span id="phaseHint" class="combo-preview" aria-live="polite"></span>
+            </div>
+
+            <div id="playerHand" class="player-hand" role="group" aria-label="Your hand"></div>
+
+            <!-- Action Row -->
+            <div class="hand-actions">
+              <button id="actionBtn" type="button" class="act-btn primary" data-text="play">Play</button>
+              <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
+              <button id="sortBtn" type="button" class="act-btn" data-text="sortSuit">By Suit</button>
+              <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
+            </div>
+
+            <!-- Compact Mobile Quick Strip -->
+            <div class="mobile-quick-strip" aria-label="Quick controls">
+              <button id="mqUndoBtn" type="button" class="mq-btn" data-text="undo">↶ Undo</button>
+              <button id="mqEvalBtn" type="button" class="mq-btn" data-text="evalBtn">◎ Eval</button>
+              <button id="mqNewBtn" type="button" class="mq-btn" data-text="newRound">↺ New</button>
+              <button id="mqModeBtn" type="button" class="mq-btn" data-text="modeMenu">☰ Mode</button>
+            </div>
+          </div>
+
+          <!-- End-of-Round Showdown Overlay -->
+          <div id="roundResult" class="round-result" hidden>
+            <div class="result-card">
+              <h2 id="resultHeadline" class="result-title">Round Complete</h2>
+              <p id="resultSub" class="result-sub"></p>
+              <div id="resultCrypto" class="result-crypto" hidden></div>
+              <div id="resultBreakdown" class="result-breakdown"></div>
+              <div id="resultScores" class="result-scores"></div>
+              <div id="showdownDetails" class="showdown-hands"></div>
+              <div class="result-actions">
+                <button id="resultNextBtn" type="button" class="act-btn primary" data-text="nextRound">Next Round</button>
+                <button id="resultReplayBtn" type="button" class="act-btn" data-text="reviewReplay">Review</button>
+                <button id="resultShareBtn" type="button" class="act-btn" data-text="share">Share</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Controls, Scoreboard, Side Tabs -->
+      <aside id="paneSide" class="pane-side" data-side-tab="tracker">
+        <div class="side-toolbar">
+          <div class="undo-group">
+            <button id="undoBtn" type="button" class="tool-btn" data-text="undo">↶ Undo</button>
+            <span class="undo-sep" aria-hidden="true">│</span>
+            <button id="redoBtn" type="button" class="tool-btn" data-text="forward">↷ Forward</button>
+          </div>
+          <button id="evalToggleBtn" type="button" class="tool-btn eval-btn" aria-pressed="false" data-text="evalBtn">◎ Eval</button>
+          <button id="newRoundBtn" type="button" class="tool-btn" data-text="newRound">↺ New</button>
+          <button id="modeBtn" type="button" class="tool-btn" aria-haspopup="dialog" data-text="modeMenu">☰ Mode</button>
+        </div>
+
+        <section class="side-card panel-score" aria-label="Scoreboard">
+          <div class="card-head">
+            <h2 data-text="scoreboard">Scoreboard</h2>
+            <div class="head-actions">
+              <button id="resetScoreBtn" type="button" class="mini-btn" data-text="resetScores">Reset</button>
+            </div>
+          </div>
+          <div id="scoreboardGrid" class="tri-sb-grid"></div>
+          <div class="score-scope-note" id="scoreScopeNote"></div>
+        </section>
+
+        <div class="side-tabs" role="tablist" aria-label="Assistant panels">
+          <button id="sideTabTracker" type="button" class="side-tab-btn active" role="tab" aria-selected="true" data-side-target="tracker" data-text="tabTracker">Tracker</button>
+          <button id="sideTabRecord" type="button" class="side-tab-btn" role="tab" aria-selected="false" data-side-target="record" data-text="tabRecord">Record</button>
+          <button id="sideTabEval" type="button" class="side-tab-btn" role="tab" aria-selected="false" data-side-target="eval" data-text="tabEval">Eval</button>
+        </div>
+
+        <!-- 4x8 Card Tracker Matrix (4 Jacks pinned top in Suit/Grand!) -->
+        <section class="side-card panel-tracker" aria-label="Card tracker">
+          <div class="card-head">
+            <h2 id="trackerTitle" data-text="trackerDeckTitle">32-Card Matrix &amp; Jacks</h2>
+            <span id="trackerSummary" class="tracker-summary" dir="ltr">Left 120/120</span>
+          </div>
+          <div class="tracker-legend">
+            <span class="lg-item"><i class="lg-dot unseen"></i><span data-text="trackerLegendUnseen">Unseen</span></span>
+            <span class="lg-item"><i class="lg-dot mine"></i><span data-text="trackerLegendMine">Hand</span></span>
+            <span class="lg-item"><i class="lg-dot jack"></i><span data-text="trackerLegendJack">J</span></span>
+            <span class="lg-item"><i class="lg-dot discard"></i><span data-text="trackerLegendDiscard">Skat</span></span>
+            <span class="lg-item"><i class="lg-dot played"></i><span data-text="trackerLegendPlayed">Played</span></span>
+          </div>
+          <div id="jackPinRow" class="jack-pin-row" dir="ltr" aria-label="Top four Jack trumps"></div>
+          <div id="deckMatrix" class="deck-matrix" dir="ltr" aria-label="32-card tracker matrix"></div>
+
+          <div class="card-head tracker-subhead">
+            <h2 data-text="trackerVoidsTitle">Detected Voids</h2>
+          </div>
+          <div id="voidMatrix" class="void-matrix"></div>
+
+          <div class="card-head tracker-subhead">
+            <h2 data-text="trackerBidTitle">Reizen History</h2>
+          </div>
+          <div id="bidHistoryWrap" class="bid-history-wrap"></div>
+        </section>
+
+        <!-- Move Record Panel -->
+        <section class="side-card panel-record" aria-label="Move record">
+          <div class="card-head">
+            <h2 data-text="moveRecord">Move Record</h2>
+            <div class="head-actions">
+              <button id="ioBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="recordIO">Save / Load</button>
+              <button id="puzzleBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="puzzles">Puzzles</button>
+            </div>
+          </div>
+          <ol id="moveLog" class="move-log" aria-live="off"></ol>
+        </section>
+
+        <!-- Evaluation Panel ("◎ Eval") -->
+        <section class="side-card panel-eval" aria-label="Evaluation">
+          <div class="card-head">
+            <h2 data-text="evalTitle">◎ Evaluation</h2>
+            <span id="evalStatusTag" class="status-pill">Off</span>
+          </div>
+          <div id="evalBody" class="eval-body">
+            <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect safe Reizen limit, Spitzen multiplier, optimal 2-card discard, and endgame scores.</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Mobile Bottom 4 Lightweight Tabs (<= 959px) -->
+    <nav class="mobile-tabs" aria-label="View switch">
+      <button id="tabTable" type="button" class="tab-btn active" data-tab-target="table" data-text="tabTable">Table</button>
+      <button id="tabTracker" type="button" class="tab-btn" data-tab-target="tracker" data-text="tabTracker">Tracker</button>
+      <button id="tabRecord" type="button" class="tab-btn" data-tab-target="record" data-text="tabRecord">Record</button>
+      <button id="tabEval" type="button" class="tab-btn" data-tab-target="eval" data-text="tabEval">Eval</button>
+    </nav>
+  </div>
+
+  <!-- Pass-and-Play Anti-Peek Fullscreen Curtain -->
+  <div id="passCurtain" class="pass-curtain" hidden role="dialog" aria-modal="true" aria-labelledby="curtainTitle">
+    <div class="curtain-box">
+      <h2 id="curtainTitle" class="curtain-title">Pass the device</h2>
+      <p id="curtainDesc" class="curtain-desc"></p>
+      <button id="curtainRevealBtn" type="button" class="act-btn primary large" data-text="tapReveal">Tap to reveal hand</button>
+    </div>
+  </div>
+
+  <!-- Undo Request Modal (Human-to-Human consent) -->
+  <dialog id="undoReqDialog" class="modal-dialog" aria-labelledby="undoReqTitle">
+    <h2 id="undoReqTitle" data-text="undoRequestTitle">Undo request</h2>
+    <p id="undoReqDesc"></p>
+    <div class="modal-actions">
+      <button id="undoAcceptBtn" type="button" class="act-btn primary" data-text="accept">Accept</button>
+      <button id="undoDeclineBtn" type="button" class="act-btn" data-text="decline">Decline</button>
+    </div>
+  </dialog>
+
+  <!-- Mode / Variants / Seats / Online P2P Dialog -->
+  <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
+    <div class="dialog-head">
+      <h2 id="modeDialogTitle" data-text="modeMenu">☰ Mode</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="modeDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <div class="form-section">
+        <h3 data-text="playMode">Play Mode</h3>
+        <div class="seg-row" id="modeSegRow">
+          <button type="button" class="seg-btn active" data-mode="solo" data-text="modeSolo">Solo vs AI</button>
+          <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
+          <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
+        </div>
+        <div id="seatConfigBox" class="seat-config-box"></div>
+        <div class="field-row">
+          <label for="assistPolicySelect" data-text="assistPolicy">Computer assist</label>
+          <select id="assistPolicySelect" class="ctrl-select">
+            <option value="off" data-text="assistOff">Off</option>
+            <option value="all" data-text="assistAll">All players</option>
+            <option value="seat0" data-text="assistSeat0">South only</option>
+          </select>
+        </div>
+        <div id="p2pLobbyBox" class="p2p-box" hidden>
+          <p class="hint-note" data-text="p2pCryptoNote"></p>
+          <div class="p2p-row">
+            <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
+            <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
+            <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
+            <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
+          </div>
+          <div class="field-row">
+            <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
+            <select id="p2pTransportSelect" class="ctrl-select">
+              <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
+              <option value="local" data-text="transportLocal">Same-Browser Tabs</option>
+            </select>
+          </div>
+          <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
+          <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
+            <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI takes over)</button>
+            <button id="disconnectBtn" type="button" class="mini-btn" data-text="disconnect">Close Room</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 data-text="ruleVariants">Rule Variants</h3>
+        <div class="seg-row" id="presetSegRow">
+          <button type="button" class="seg-btn active" data-preset="official" data-text="presetOfficial">ISPA Official</button>
+          <button type="button" class="seg-btn" data-preset="ramsch" data-text="presetRamsch">Ramsch</button>
+          <button type="button" class="seg-btn" data-preset="tournament" data-text="presetTournament">Tournament</button>
+        </div>
+        <div class="rules-grid">
+          <label class="switch-row"><input id="rAllowRamsch" type="checkbox"><span data-text="ruleRamsch">All-pass → Ramsch</span></label>
+          <label class="switch-row"><input id="rSeegerScoring" type="checkbox"><span data-text="ruleSeeger">Seeger bonus (+50/-50/+40)</span></label>
+          <label class="switch-row"><input id="rAllowKontra" type="checkbox"><span data-text="ruleKontra">Allow Kontra / Re (×2/×4)</span></label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 data-text="appearance">Appearance</h3>
+        <div class="rules-grid">
+          <label class="field-check"><span data-text="feltTheme">Table felt</span>
+            <select id="feltSelect" class="ctrl-select">
+              <option value="pine" data-text="feltPine">Pine Green</option>
+              <option value="linen" data-text="feltLinen">Warm Linen</option>
+              <option value="navy" data-text="feltNavy">Deep Navy</option>
+              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
+            </select>
+          </label>
+          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="applyModeBtn" type="button" class="act-btn primary" data-text="applyStart">Apply &amp; Start</button>
+      <button type="button" class="act-btn" data-close="modeDialog" data-text="cancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <!-- Record Import / Export Dialog (#ioDialog) -->
+  <dialog id="ioDialog" class="modal-dialog wide" aria-labelledby="ioTitle">
+    <div class="dialog-head">
+      <h2 id="ioTitle" data-text="recordIO">Save / Load Record</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="ioDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <p class="hint-note" data-text="ioHint"></p>
+      <textarea id="ioTextarea" class="io-textarea" rows="10" spellcheck="false" aria-label="Game record text"></textarea>
+      <div class="modal-actions wrap">
+        <button id="ioCopyBtn" type="button" class="act-btn" data-text="copy">Copy</button>
+        <button id="ioDownloadBtn" type="button" class="act-btn" data-text="downloadTxt">Download .txt</button>
+        <button id="ioImportBtn" type="button" class="act-btn primary" data-text="loadRecord">Load Pasted Record</button>
+      </div>
+      <div id="ioStatus" class="io-status" role="status"></div>
+    </div>
+  </dialog>
+
+  <!-- Classic Skat Puzzles Dialog -->
+  <dialog id="puzzleDialog" class="modal-dialog wide" aria-labelledby="puzzleDialogTitle">
+    <div class="dialog-head">
+      <h2 id="puzzleDialogTitle" data-text="puzzles">Classic Puzzles</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="puzzleDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <div id="puzzleList" class="puzzle-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Standalone Share + QR Dialog (R053) -->
+  <dialog id="shareDialog" class="modal-dialog" aria-labelledby="shareTitle">
+    <div class="dialog-head">
+      <h2 id="shareTitle" data-text="share">Share</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="shareDialog" aria-label="Close">×</button>
+    </div>
+    <div class="share-content">
+      <p id="shareDesc" class="share-desc"></p>
+      <div id="shareQrBox" class="qr-box" aria-label="QR Code"></div>
+      <input id="shareUrlInput" class="text-input share-url" type="text" readonly aria-label="Share link">
+      <div class="modal-actions wrap">
+        <button id="shareCopyLinkBtn" type="button" class="act-btn primary" data-text="copyLink">Copy Link</button>
+        <button id="shareCopyRecordBtn" type="button" class="act-btn" data-text="copyRecord">Copy Record</button>
+        <button id="shareNativeBtn" type="button" class="act-btn" data-text="nativeShare" hidden>System Share</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Help Dialog (?) -->
+  <dialog id="helpDialog" class="modal-dialog wide" aria-labelledby="guide">
+    <div class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" class="icon-btn dialog-close" data-close="helpDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll help-body">
+      <section class="help-pref">
+        <h3 data-text="appearance">Appearance</h3>
+        <div class="rules-grid">
+          <label class="field-check"><span data-text="feltTheme">Table felt</span>
+            <select id="helpFeltSelect" class="ctrl-select">
+              <option value="pine" data-text="feltPine">Pine Green</option>
+              <option value="linen" data-text="feltLinen">Warm Linen</option>
+              <option value="navy" data-text="feltNavy">Deep Navy</option>
+              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
+            </select>
+          </label>
+          <label class="switch-row"><input id="helpFourColor" type="checkbox"><span data-text="fourColor">4-Color suits</span></label>
+        </div>
+      </section>
+
+      <div class="help-sections">
+        <p data-text="helpRules"></p>
+        <p data-text="helpModes"></p>
+        <p data-text="helpBidding"></p>
+        <p data-text="helpUndo"></p>
+        <p data-text="helpEval"></p>
+        <p data-text="helpCrypto"></p>
+        <p data-text="helpLeisure"></p>
+      </div>
+
+      <!-- web:install -->
+      <div class="install-block">
+        <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+        <p data-text="browserUpdates"></p>
+        <span id="updateStatus" role="status"></span>
+        <a id="offline" href="./offline.html" download="skat.html">
+          <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+        </a>
+        <p data-text="downloadHelp"></p>
+        <details id="versions">
+          <summary data-text="pastTitle">Version history</summary>
+          <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+          <p data-text="pastHint"></p>
+          <p id="versionNotice" role="status" hidden></p>
+          <ul id="pastVersions"></ul>
+          <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+        </details>
+        <h3>iPhone / iPad</h3>
+        <p data-text="installApple"></p>
+        <h3>Android</h3>
+        <p data-text="installAndroid"></p>
+      </div>
+      <!-- /web:install -->
+
+      <footer class="help-footer">
+        <p data-text="author"></p>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="feedbackLink" class="more-apps-link feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=skat&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / Suggest / Wishlist</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Fatal Error Escape Hatch -->
+  <div id="fatalOverlay" class="fatal-overlay" hidden role="alert">
+    <div class="curtain-box">
+      <h2 data-text="fatalTitle">Unexpected error</h2>
+      <p id="fatalMsg"></p>
+      <div class="modal-actions">
+        <button id="fatalResetBtn" type="button" class="act-btn primary" data-text="resetAndReload">Reset &amp; Refresh</button>
+        <button id="fatalReloadBtn" type="button" class="act-btn" data-text="reloadOnly">Refresh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-shifting Top-Layer Manual Popover Toast -->
+  <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
