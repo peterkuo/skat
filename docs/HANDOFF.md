@@ -73,3 +73,9 @@ node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).t
   - 繁中：「德國國粹 3 人 32 張斯卡特 1v2 吃墩撲克，完整 ISPA Reizen 叫分、花色／Grand／Null 三制、Spitzen 計分、Lv.1–6 電腦（殘局精算）與 SRA 加密連線。」
   - 英文：「Germany’s classic 3-player 32-card Skat with official Reizen bidding, Suit/Grand/Null, Spitzen scoring, Lv.1–6 AI with exact endgame solver, and SRA P2P.」
 - 待總控窗口於冷卻期結束後執行上方一鍵補發布指令，並同步收錄至 `webApps` 與 `webApps.html`。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/skat](https://github.com/peterkuo/skat)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/skat/](https://peterkuo.github.io/skat/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `a410f504800fa1f736d32a9e0ac0993151b189b4`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
