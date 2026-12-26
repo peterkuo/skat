@@ -91,3 +91,10 @@ node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).t
   6. `app.js`：`renderEval()`、`renderProgressBar()`、`spTag` 同步遵守 `#passCurtain` 防偷窺遮罩（並修正客端 `spTag` 補併 `skat`/`discardedSkat`）；全域 `keydown` 遇 `<dialog open>` 時阻擋 `?` 穿透。
 - **驗證全綠**：`node tools/state-test.mjs`（PASS 1000 games, 0 errors）、`node tools/offline.mjs`（OK）、`node --test tools/verify.mjs`（17/17 PASS）、`stability-lint.mjs`（0 error(s), 0 warn(s)）、`test-properties.mjs`（PASS）、`test-crypto-p2p.mjs`（PASS）。
 - `[KNOWN_BUGS_CANDIDATE]` 多張棄牌／選牌函式若邊驗證邊 `splice`，第二張非法時會留下半殘手牌 -> 異動陣列前必先對整組輸入完成唯讀預檢，確認全數合法才一次移除。
+
+## 產品評審團修繕紀錄（`v002`，2026-12-26）
+- 依據 [docs/REVIEW.md](./REVIEW.md) 完成 Top 3 高槓桿升級與關鍵 Bug 修復，升版為 **`v002`** 並重建 `offline.html`：
+  1. **手機 ≥44px 觸控熱區與減法防誤觸**：在 `style.css`（`<=959px`）將 `.icon-btn`、`.level-select`、`.lang-select`、`.call-btn`、`.bid-select`、`.act-btn`、`.mq-btn`、`.tab-btn` 拉至 `var(--tap-min)`（44px）並維持 390×844 0px 橫向溢位；移除冗餘 `#clearSelBtn` 與 `#modeDialog` 重複外觀區塊（統一保留於 `#helpDialog`）；將 `#mqNewBtn` 移至快捷條最右端，並為進行中按 `↺ New` 與有戰績按 `Reset` 加上 3.5 秒兩段式確認防誤觸（Top Layer Toast 提示）。
+  2. **Reizen 叫牌與宣告／提示修正**：移除叫牌選單 `.slice(0, 14)` 截斷，且 `#bidValueSelect` 僅列出嚴格大於 `legal.minBid` 的跳叫值（消除與 `Bid 18` 重複）；`#declarePanel` 切換 `Ouvert`/`Schwarz`/`Schneider` 同步回寫 `declareDraft`；`#hintBtn` 於 `bidding`/`skatChoice`/`declare`/`kontra` 皆回傳本地化建議且不再被 `hintApplied` 覆蓋。
+  3. **P2P 雙向悔棋／等待開局與 SRA 敘述誠實化**：補齊房主↔遠端雙向 `undo_request`／`undo_response` 同意流程與同步；房主建房後改為等待入座（顯示 `X/3 真人已入座` 與 `立即開局` 按鈕，滿 3 人自動開局，客端連線自動關閉對話框）；將傳輸選單折疊至進階設定 `<details>`；將 `#cryptoBadge`、`locales.js`、`index.html`、`README.md` 誠實對齊為「主機端 257-bit SRA 洗牌與局後驗證」。
+- **驗證全綠**：`node --test tools/verify.mjs`（17/17 PASS）、`node tools/test-crypto-p2p.mjs`（PASS）、`node tools/state-test.mjs`（1000 games, 0 errors）、`node tools/test-e2e-edge.mjs`（PASS, 0px mobile overflow, 0 errors）、`stability-lint.mjs skat`（0 error(s), 0 warn(s)）、`stability-smoke.mjs skat`（5/5 gates）。

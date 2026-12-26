@@ -2,7 +2,7 @@
 
 **Live Site (pending initial GitHub Pages publish):** `https://peterkuo.github.io/skat/`
 
-**Skat Classic** is Germany’s classic 3-player, 32-card (7–A) 1v2 trick-taking card game — built as a zero-dependency, offline-ready static web app with official ISPA rules, Reizen bidding, Suit/Grand/Null games, Spitzen multiplier scoring, Lv.1–6 AI with exact `<=4`-trick double-dummy endgame solver, 4×8 card tracker, 10 classic puzzles, and zero-trust Mental Poker SRA peer-to-peer play.
+**Skat Classic** is Germany’s classic 3-player, 32-card (7–A) 1v2 trick-taking card game — built as a zero-dependency, offline-ready static web app with official ISPA rules, Reizen bidding, Suit/Grand/Null games, Spitzen multiplier scoring, Lv.1–6 AI with exact `<=4`-trick double-dummy endgame solver, 4×8 card tracker, 10 classic puzzles, and host-side SRA-verified peer-to-peer play.
 
 ## Features
 
@@ -16,7 +16,7 @@
   - **Ramsch** (all-pass triggers individual dodge-points round with Durchmarsch & Jungfrau rules)
   - **Tournament** (Seeger bonus `+50/-50/+40` and Kontra/Re `×2/×4`)
 - **Flexible 1–3 Human + AI Seating**: Solo vs AI, Pass & Play (with fullscreen anti-peek hand curtain), or Online P2P (`taione-skt-` WebRTC/BroadcastChannel, 4-char room code, QR `<svg>`, up to 8 read-only spectators).
-- **Zero-Trust Mental Poker (257-bit SRA, `deckSize: 32`)**: Mode A deals 10×3 private hands plus 2 encrypted Skat cards (decrypted only by the declarer if picking up), with post-round key verification.
+- **Host-Side SRA Shuffle & Verification (257-bit SRA, `deckSize: 32`)**: The room host runs the 32-card SRA shuffle protocol (10×3 hands plus 2 Skat cards), syncs strictly filtered private views to each seat, and attaches post-round SRA key verification.
 - **Human-Ceiling AI (Lv.1–6) & “◎ Eval”**: Strict information-set isolation, safe Reizen limit calculator, exhaustive `C(12,2)=66` discard optimizer, defender Schmiere coordination, Null escape/breaking, pre-sampled CRN rollout, and `<=4`-trick Alpha-Beta endgame solver.
 - **4×8 Card Tracker & 10 Classic Puzzles**: Top-pinned 4 Jacks, live remaining Augen counter (`X/120`), detected voids, Reizen history, `SKAT-RECORD v1` import/export, and 10 curated puzzles.
 - **18 Languages & Offline Single File**: Muji minimalist desktop dual-pane + mobile 4-tab layout (`Table / Tracker / Record / Eval`), 4 table felt themes, 4-color suit option, and standalone `offline.html` (`Ctrl+S` / `⌘S`).

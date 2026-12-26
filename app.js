@@ -94,6 +94,8 @@
   let pendingPassSeat = -1;
   let curtainRevealedForSeat = -1;
   let toastTimer = null;
+  let newRoundArmTimer = null;
+  let resetScoreArmTimer = null;
   let declareDraft = { gameType: 'suit', trumpSuit: 0, announcedSchneider: false, announcedSchwarz: false, isOuvert: false };
   let lastRoundCounted = false;
 
@@ -120,9 +122,18 @@
     }
   }
 
+  function disarmConfirmations() {
+    if (newRoundArmTimer) { clearTimeout(newRoundArmTimer); newRoundArmTimer = null; }
+    if (resetScoreArmTimer) { clearTimeout(resetScoreArmTimer); resetScoreArmTimer = null; }
+    [$('newRoundBtn'), $('mqNewBtn'), $('resetScoreBtn')].forEach(el => {
+      if (el) el.classList.remove('confirm-armed');
+    });
+  }
+
   function cleanup(opts) {
     const o = opts || {};
     clearTimers();
+    disarmConfirmations();
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     pendingUndoRequester = -1;
     if (o.closeTransport) {
@@ -309,9 +320,7 @@
 
   function applyFeltAndColors() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
-    if ($('feltSelect')) $('feltSelect').value = prefs.felt;
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
-    if ($('fourColorToggle')) $('fourColorToggle').checked = Boolean(prefs.fourColor);
     if ($('helpFourColor')) $('helpFourColor').checked = Boolean(prefs.fourColor);
   }
 
@@ -361,6 +370,7 @@
   }
 
   let pendingUndoRequester = -1;
+  let pendingUndoFromPeer = null;
   function requestUndo() {
     if (playMode === 'p2p' && transport && !p2pIsHost) {
       transport.sendTo(transport.hostPeerId, { type: 'undo_request', fromSeat: p2pMySeat });
@@ -375,12 +385,22 @@
     }
     if (playMode === 'local') {
       pendingUndoRequester = activeViewerSeat();
+      pendingUndoFromPeer = null;
       $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(pendingUndoRequester) });
       $('undoReqDialog').showModal();
       return;
     }
     if (playMode === 'p2p' && p2pIsHost) {
-      performUndo();
+      // If remote human players are seated, ask their consent before undoing
+      const remotePeers = Array.from(p2pPeerSeats.keys());
+      if (remotePeers.length === 0) {
+        performUndo();
+      } else {
+        for (const pid of remotePeers) {
+          transport.sendTo(pid, { type: 'undo_request', fromSeat: p2pMySeat });
+        }
+        showToast(t('waitTurn', { name: t('undoRequestTitle') }));
+      }
     }
   }
 
@@ -589,12 +609,6 @@
     selectedCards = [];
     hintedCards = [];
     if (playMode === 'p2p' && p2pIsHost) {
-      // Only declarer gets the Skat decryption slots in P2P!
-      if (pickUp && seat !== p2pMySeat) {
-        for (const [pid, s] of p2pPeerSeats.entries()) {
-          if (s === seat) transport.sendTo(pid, { type: 'mp_skat_key', seat, skat: state.hands[seat].slice(-2) });
-        }
-      }
       broadcastStateSync();
     }
     renderAll();
@@ -760,7 +774,7 @@
         if (status === 'ready') {
           showToast(p2pIsHost ? t('roomCreated', { n: info }) : t('roomJoined', { n: info }));
           updateP2PLobbyUI();
-          if (p2pIsHost) startP2PRound();
+          if (!p2pIsHost && $('modeDialog')?.open) $('modeDialog').close();
         } else if (status === 'rejected') {
           showToast(t('spectatorFull'));
         }
@@ -775,7 +789,12 @@
             if (state) SC.bumpControllerEpoch(state);
           }
         }
-        broadcastStateSync();
+        if (p2pSession) {
+          broadcastStateSync();
+        } else if (p2pPeerSeats.size >= 2) {
+          if ($('modeDialog')?.open) $('modeDialog').close();
+          startP2PRound();
+        }
         updateP2PLobbyUI();
       },
       onPeerLeave: (peerId) => {
@@ -795,15 +814,36 @@
       onMessage: (msg, fromPeer) => {
         if (!msg) return;
         if (msg.type === 'state_sync') {
+          if ($('modeDialog')?.open) $('modeDialog').close();
           applyRemoteSync(msg);
           return;
         }
-        if (msg.type === 'undo_request' && p2pIsHost) {
-          const allowedSeat = p2pPeerSeats.get(fromPeer);
-          if (!Number.isInteger(allowedSeat)) return;
-          pendingUndoRequester = allowedSeat;
-          $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(allowedSeat) });
-          $('undoReqDialog').showModal();
+        if (msg.type === 'undo_request') {
+          if (p2pIsHost) {
+            const allowedSeat = p2pPeerSeats.get(fromPeer);
+            if (!Number.isInteger(allowedSeat)) return;
+            pendingUndoRequester = allowedSeat;
+            pendingUndoFromPeer = fromPeer;
+            $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(allowedSeat) });
+            $('undoReqDialog').showModal();
+          } else if (playMode === 'p2p') {
+            const reqSeat = Number.isInteger(msg.fromSeat) ? msg.fromSeat : 0;
+            pendingUndoRequester = reqSeat;
+            pendingUndoFromPeer = fromPeer;
+            $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(reqSeat) });
+            $('undoReqDialog').showModal();
+          }
+          return;
+        }
+        if (msg.type === 'undo_response') {
+          if (p2pIsHost) {
+            const allowedSeat = p2pPeerSeats.get(fromPeer);
+            if (!Number.isInteger(allowedSeat)) return;
+            if (msg.accepted) performUndo();
+            else showToast(t('undoDeclined'));
+          } else if (!msg.accepted) {
+            showToast(t('undoDeclined'));
+          }
           return;
         }
         if (msg.type === 'action' && p2pIsHost) {
@@ -830,15 +870,19 @@
   function updateP2PLobbyUI() {
     const infoEl = $('p2pRoomInfo');
     const leaveRow = $('p2pLeaveRow');
+    const startBtn = $('p2pStartNowBtn');
     if (!infoEl || !leaveRow) return;
     if (!transport) {
       infoEl.hidden = true;
       leaveRow.hidden = true;
+      if (startBtn) startBtn.hidden = true;
       return;
     }
     infoEl.hidden = false;
-    infoEl.textContent = t('p2pRoomLabel') + ': ' + p2pRoomCode + ' · ' + (p2pIsHost ? t('hostAiLabel') : t('seatLabelShort') + ' ' + p2pMySeat);
+    const seatedCount = p2pIsHost ? (1 + p2pPeerSeats.size) : 0;
+    infoEl.textContent = t('p2pRoomLabel') + ': ' + p2pRoomCode + ' · ' + (p2pIsHost ? t('p2pWaitingSeats', { n: seatedCount }) : t('seatLabelShort') + ' ' + p2pMySeat);
     leaveRow.hidden = false;
+    if (startBtn) startBtn.hidden = !(p2pIsHost && !p2pSession);
   }
 
   // ---- Rendering ----
@@ -1105,11 +1149,12 @@
       if (legal.canHold) holdBtn.textContent = t('holdAction', { n: legal.holdValue });
       stepBtn.hidden = !(legal.minBid !== null && !legal.canHold);
       if (!stepBtn.hidden) stepBtn.textContent = t('bidAction', { n: legal.minBid });
-      customWrap.hidden = !(legal.bidOptions && legal.bidOptions.length > 1);
+      const jumpOptions = (legal.bidOptions || []).filter(v => legal.minBid === null || v > legal.minBid);
+      customWrap.hidden = !(!legal.canHold && jumpOptions.length > 0);
       if (!customWrap.hidden) {
         const sel = $('bidValueSelect');
         sel.replaceChildren();
-        for (const v of legal.bidOptions.slice(0, 14)) {
+        for (const v of jumpOptions) {
           const opt = document.createElement('option');
           opt.value = String(v);
           opt.textContent = String(v);
@@ -1164,7 +1209,6 @@
     const actBtn = $('actionBtn');
     const hintBtn = $('hintBtn');
     const sortBtn = $('sortBtn');
-    const clearBtn = $('clearSelBtn');
     if (!state || !actBtn) return;
 
     sortBtn.textContent = prefs.sortMode === 'suit' ? t('sortRank') : t('sortSuit');
@@ -1175,7 +1219,6 @@
       actBtn.textContent = resultHiddenForReview ? t('viewResult') : t('nextRound');
       actBtn.disabled = false;
       hintBtn.disabled = true;
-      clearBtn.disabled = true;
       return;
     }
 
@@ -1183,7 +1226,6 @@
       actBtn.textContent = t('play');
       actBtn.disabled = true;
       hintBtn.disabled = true;
-      clearBtn.disabled = selectedCards.length === 0;
       return;
     }
 
@@ -1191,7 +1233,6 @@
       actBtn.textContent = t('discardAction') + ' (' + selectedCards.length + '/2)';
       actBtn.disabled = selectedCards.length !== 2;
       hintBtn.disabled = false;
-      clearBtn.disabled = selectedCards.length === 0;
       return;
     }
 
@@ -1199,14 +1240,12 @@
       actBtn.textContent = t('play');
       actBtn.disabled = selectedCards.length !== 1;
       hintBtn.disabled = false;
-      clearBtn.disabled = selectedCards.length === 0;
       return;
     }
 
     actBtn.textContent = t('play');
     actBtn.disabled = true;
     hintBtn.disabled = false;
-    clearBtn.disabled = selectedCards.length === 0;
   }
 
   function renderHand() {
@@ -1719,9 +1758,7 @@
       btn.onclick = () => { const dlg = $(btn.dataset.close); if (dlg && dlg.open) dlg.close(); };
     });
 
-    $('feltSelect').onchange = e => { prefs.felt = e.target.value; savePrefs(); applyFeltAndColors(); };
     $('helpFeltSelect').onchange = e => { prefs.felt = e.target.value; savePrefs(); applyFeltAndColors(); };
-    $('fourColorToggle').onchange = e => { prefs.fourColor = e.target.checked; savePrefs(); applyFeltAndColors(); renderAll(); };
     $('helpFourColor').onchange = e => { prefs.fourColor = e.target.checked; savePrefs(); applyFeltAndColors(); renderAll(); };
 
     // Bidding buttons
@@ -1748,9 +1785,31 @@
         renderActionPanels();
       };
     });
-    $('decSchneider').onchange = e => { declareDraft.announcedSchneider = e.target.checked; renderActionPanels(); };
-    $('decSchwarz').onchange = e => { declareDraft.announcedSchwarz = e.target.checked; renderActionPanels(); };
-    $('decOuvert').onchange = e => { declareDraft.isOuvert = e.target.checked; renderActionPanels(); };
+    $('decSchneider').onchange = e => {
+      declareDraft.announcedSchneider = e.target.checked;
+      if (!e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.announcedSchwarz = false;
+        declareDraft.isOuvert = false;
+      }
+      renderActionPanels();
+    };
+    $('decSchwarz').onchange = e => {
+      declareDraft.announcedSchwarz = e.target.checked;
+      if (e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.announcedSchneider = true;
+      } else if (!e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.isOuvert = false;
+      }
+      renderActionPanels();
+    };
+    $('decOuvert').onchange = e => {
+      declareDraft.isOuvert = e.target.checked;
+      if (e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.announcedSchneider = true;
+        declareDraft.announcedSchwarz = true;
+      }
+      renderActionPanels();
+    };
     $('declareConfirmBtn').onclick = () => commitDeclare(SC.currentTurnSeat(state), declareDraft);
 
     // Kontra / Re
@@ -1782,7 +1841,25 @@
         selectedCards = hintedCards.slice();
       } else if (state.phase === 'bidding') {
         const d = AI.chooseBid(vis, viewer, 6, 555);
-        showToast(t('evalRecContract') + ': ' + (d.action === 'pass' ? t('passCall') : d.action + ' ' + d.value));
+        const bidLabel = d.action === 'pass'
+          ? t('passCall')
+          : d.action === 'hold'
+            ? t('holdAction', { n: d.value })
+            : t('bidAction', { n: d.value });
+        showToast(t('evalRecContract') + ': ' + bidLabel);
+        return;
+      } else if (state.phase === 'skatChoice') {
+        const d = AI.chooseSkatChoice(vis, viewer, 6);
+        showToast(d.pickUp ? t('evalPickupRec') : t('evalHandRec'));
+        return;
+      } else if (state.phase === 'declare') {
+        const c = AI.chooseDeclaration(vis, viewer, 6);
+        showToast(t('evalRecContract') + ': ' + SC.contractShortLabel(c));
+        return;
+      } else if (state.phase === 'kontra') {
+        const a = AI.chooseKontraAction(vis, viewer, 6);
+        showToast(a === 'pass' ? t('skipBtn') : (state.kontraLevel === 1 ? t('reBtn') : t('kontraBtn')));
+        return;
       }
       renderHand();
       renderActionButtons();
@@ -1794,7 +1871,6 @@
       renderHand();
       renderActionButtons();
     };
-    $('clearSelBtn').onclick = () => { selectedCards = []; hintedCards = []; renderHand(); renderActionButtons(); };
 
     // Result actions
     $('resultNextBtn').onclick = () => {
@@ -1819,6 +1895,17 @@
     $('evalToggleBtn').onclick = toggleEval;
     $('mqEvalBtn').onclick = toggleEval;
     const startFresh = () => {
+      const inProgress = Boolean(state && state.phase !== 'roundEnd' && state.phase !== 'misdeal' && state.actionLog.length > 0);
+      if (inProgress && !newRoundArmTimer) {
+        [$('newRoundBtn'), $('mqNewBtn')].forEach(el => { if (el) el.classList.add('confirm-armed'); });
+        showToast(t('confirmNewRound'));
+        newRoundArmTimer = setTimeout(() => {
+          newRoundArmTimer = null;
+          [$('newRoundBtn'), $('mqNewBtn')].forEach(el => { if (el) el.classList.remove('confirm-armed'); });
+        }, 3500);
+        return;
+      }
+      disarmConfirmations();
       dealer = (dealer + 1) % 3; roundNumber += 1;
       if (playMode === 'p2p' && p2pIsHost) startP2PRound();
       else { if (playMode === 'puzzle') playMode = 'solo'; startNewRound(); }
@@ -1828,8 +1915,20 @@
     $('modeBtn').onclick = openModeDialog;
     $('mqModeBtn').onclick = openModeDialog;
 
-    // Score reset
+    // Score reset (2-tap confirm when scores exist)
     $('resetScoreBtn').onclick = () => {
+      const sb = loadScore(isMultiMode());
+      const hasData = sb.rounds > 0 || sb.points.some(p => p !== 0);
+      if (hasData && !resetScoreArmTimer) {
+        $('resetScoreBtn').classList.add('confirm-armed');
+        showToast(t('confirmResetScores'));
+        resetScoreArmTimer = setTimeout(() => {
+          resetScoreArmTimer = null;
+          if ($('resetScoreBtn')) $('resetScoreBtn').classList.remove('confirm-armed');
+        }, 3500);
+        return;
+      }
+      disarmConfirmations();
       saveScore(isMultiMode(), { schemaVersion: SCHEMA_VERSION, points: [0, 0, 0], wins: [0, 0, 0], rounds: 0 });
       renderScoreboard();
       showToast(t('scoresReset'));
@@ -1843,8 +1942,27 @@
     };
 
     // Undo consent modal
-    $('undoAcceptBtn').onclick = () => { $('undoReqDialog').close(); performUndo(); };
-    $('undoDeclineBtn').onclick = () => { $('undoReqDialog').close(); showToast(t('undoDeclined')); };
+    $('undoAcceptBtn').onclick = () => {
+      $('undoReqDialog').close();
+      if (playMode === 'p2p' && transport && !p2pIsHost) {
+        transport.sendTo(transport.hostPeerId, { type: 'undo_response', accepted: true, fromSeat: p2pMySeat });
+      } else {
+        performUndo();
+      }
+      pendingUndoFromPeer = null;
+    };
+    $('undoDeclineBtn').onclick = () => {
+      $('undoReqDialog').close();
+      if (playMode === 'p2p' && transport) {
+        if (!p2pIsHost) {
+          transport.sendTo(transport.hostPeerId, { type: 'undo_response', accepted: false, fromSeat: p2pMySeat });
+        } else if (pendingUndoFromPeer) {
+          transport.sendTo(pendingUndoFromPeer, { type: 'undo_response', accepted: false });
+        }
+      }
+      pendingUndoFromPeer = null;
+      showToast(t('undoDeclined'));
+    };
 
     // Side tabs & mobile tabs
     document.querySelectorAll('.side-tab-btn').forEach(b => {
@@ -1906,6 +2024,9 @@
         if (nextMode === 'solo') seatKinds = ['human', 'ai', 'ai'];
         updateP2PLobbyUI();
         startNewRound();
+      } else if (p2pIsHost && transport && !p2pSession) {
+        startP2PRound();
+        updateP2PLobbyUI();
       } else {
         renderAll();
       }
@@ -1913,6 +2034,15 @@
 
     // P2P room actions
     $('createRoomBtn').onclick = () => setupTransport({ isHost: true, role: 'player' });
+    if ($('p2pStartNowBtn')) {
+      $('p2pStartNowBtn').onclick = () => {
+        if (p2pIsHost && transport) {
+          if ($('modeDialog')?.open) $('modeDialog').close();
+          startP2PRound();
+          updateP2PLobbyUI();
+        }
+      };
+    }
     $('joinRoomBtn').onclick = () => {
       const code = P2P ? P2P.normalizeRoomCode($('joinRoomInput').value) : '';
       if (code.length !== 4) { showToast(t('roomCodeInvalid')); return; }

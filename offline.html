@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Skat Classic — Germany’s classic 3-player 32-card 1v2 trick-taking game with official ISPA Reizen bidding, Suit/Grand/Null games, Spitzen multiplier, Ramsch/Seeger/Kontra variants, Lv.1–6 AI with exact <=4-trick solver, 4×8 card tracker, 10 puzzles, Mental Poker SRA P2P, and offline HTML.">
+  <meta name="description" content="Skat Classic — Germany’s classic 3-player 32-card 1v2 trick-taking game with official ISPA Reizen bidding, Suit/Grand/Null games, Spitzen multiplier, Ramsch/Seeger/Kontra variants, Lv.1–6 AI with exact <=4-trick solver, 4×8 card tracker, 10 puzzles, SRA-verified P2P, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Skat Classic">
-  <meta property="og:description" content="Play Germany’s classic 3-player 32-card Skat with official Reizen bidding, Suit/Grand/Null, Spitzen scoring, Lv.1–6 AI, card tracker, puzzles, and zero-trust Mental Poker SRA P2P.">
+  <meta property="og:description" content="Play Germany’s classic 3-player 32-card Skat with official Reizen bidding, Suit/Grand/Null, Spitzen scoring, Lv.1–6 AI, card tracker, puzzles, and SRA-verified P2P.">
   <title>Skat Classic</title>
   <meta name="robots" content="noindex">
   <style>
@@ -370,6 +370,15 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
   height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line);
   background: var(--surface); color: var(--ink); font-size: 0.74rem; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
+.mini-btn.primary-mini { background: var(--accent); color: var(--accent-ink); border-color: #253b31; }
+.confirm-armed {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border-color: #8c2219 !important;
+}
+.p2p-adv { font-size: 0.76rem; color: var(--muted); }
+.p2p-adv summary { cursor: pointer; user-select: none; padding: 2px 0; }
+.p2p-adv .field-row { margin-top: 6px; }
 .mobile-quick-strip { display: none; }
 
 /* End-of-Round Showdown Overlay */
@@ -598,19 +607,19 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
   margin: 0; pointer-events: none;
 }
 
-/* Mobile Portrait & Narrow Viewports (<= 959px) — 4 lightweight tabs, 0px horizontal overflow */
+/* Mobile Portrait & Narrow Viewports (<= 959px) — 4 lightweight tabs, >=44px tap targets, 0px horizontal overflow */
 @media (max-width: 959px) {
-  .topbar { padding: 4px 8px 5px; gap: 4px; flex-wrap: nowrap; }
-  .brand-row { gap: 5px; }
-  .app-title { font-size: 0.92rem; }
+  .topbar { padding: 3px 6px 4px; gap: 4px; flex-wrap: nowrap; }
+  .brand-row { gap: 4px; }
+  .app-title { font-size: 0.9rem; }
   .mode-badge { display: none; }
-  .version-tag { font-size: 0.65rem; }
+  .version-tag { font-size: 0.64rem; }
   .top-controls { gap: 4px; }
-  .level-select { min-width: 54px; height: 32px; font-size: 0.75rem; padding: 0 4px; }
-  .lang-select { min-width: 7.4rem; height: 32px; font-size: 0.75rem; padding: 0 4px; }
-  .icon-btn { width: 32px; height: 32px; min-width: 32px; }
+  .level-select { min-width: 50px; height: var(--tap-min); font-size: 0.75rem; padding: 0 4px; }
+  .lang-select { min-width: 6.2rem; max-width: 7.4rem; height: var(--tap-min); font-size: 0.75rem; padding: 0 4px; }
+  .icon-btn { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); }
 
-  .workspace { display: flex; flex-direction: column; padding: 4px 6px 4px; gap: 0; }
+  .workspace { display: flex; flex-direction: column; padding: 3px 5px 3px; gap: 0; }
   .pane-table, .pane-side { flex: 1; min-height: 0; width: 100%; }
   .workspace[data-tab="table"] .pane-side { display: none; }
   .workspace[data-tab="table"] .pane-table { display: flex; }
@@ -627,37 +636,39 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
   .workspace[data-tab="eval"] .panel-tracker,
   .workspace[data-tab="eval"] .panel-record { display: none; }
 
-  .table-felt { padding: 6px 6px 7px; border-radius: 12px; gap: 3px; }
+  .table-felt { padding: 4px 6px 5px; border-radius: 12px; gap: 2px; }
   .table-meta-bar { font-size: 0.64rem; gap: 3px; }
   .rule-tag, .round-tag, .contract-tag, .spitzen-tag, .crypto-badge, .host-ai-badge { padding: 1px 5px; }
   .seat-name { max-width: 48px; font-size: 0.67rem; }
   .seat-role { display: none; }
   .seat-chip { padding: 2px 5px; gap: 3px; font-size: 0.65rem; }
   .pcard-mini-back { width: 10px; height: 15px; margin-left: -4px; }
-  .trick-arena { width: 186px; height: 120px; }
-  .ta-slot { width: 46px; height: 66px; }
-  .ta-left { left: 18px; top: 6px; }
-  .ta-right { right: 18px; top: 6px; }
-  .action-panel { padding: 5px 6px; }
+  .trick-arena { width: 180px; height: 106px; }
+  .ta-slot { width: 44px; height: 62px; }
+  .ta-left { left: 16px; top: 5px; }
+  .ta-right { right: 16px; top: 5px; }
+  .action-panel { padding: 5px 6px; gap: 4px; }
   .declare-type-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .call-btn { height: 32px; font-size: 0.74rem; padding: 0 5px; }
+  .call-btn { min-height: var(--tap-min); height: auto; font-size: 0.78rem; padding: 4px 8px; }
+  .bid-select { height: var(--tap-min); }
   .choice-btn-row { grid-template-columns: 1fr; }
 
   /* 10-card Skat hand fits cleanly across 390px with comfortable overlap & scroll fallback for 12 cards */
-  .player-hand { min-height: 92px; padding: 10px 4px 6px; justify-content: flex-start; }
-  .card-btn { width: 54px; height: 78px; flex: 0 0 54px; margin-left: -19px; }
+  .player-hand { min-height: 84px; padding: 8px 4px 4px; justify-content: flex-start; }
+  .card-btn { width: 54px; height: 76px; flex: 0 0 54px; margin-left: -19px; }
   .card-btn:first-child { margin-left: auto; }
   .card-btn:last-child { margin-right: auto; }
-  .hand-actions { gap: 4px; }
-  .act-btn { height: 34px; min-height: 34px; padding: 0 9px; font-size: 0.76rem; }
+  .hand-actions { gap: 5px; }
+  .act-btn { height: var(--tap-min); min-height: var(--tap-min); padding: 0 12px; font-size: 0.82rem; flex: 1; }
 
   .mobile-quick-strip {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 2px;
   }
   .mq-btn {
-    height: 30px; min-width: 0; border-radius: 7px; border: 1px solid var(--felt-border);
-    background: var(--felt-chip); color: var(--felt-ink); font-size: 0.69rem; font-weight: 700;
-    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px;
+    height: var(--tap-min); min-height: var(--tap-min); min-width: 0; border-radius: 8px;
+    border: 1px solid var(--felt-border);
+    background: var(--felt-chip); color: var(--felt-ink); font-size: 0.74rem; font-weight: 700;
+    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px;
   }
 
   .mobile-tabs {
@@ -666,8 +677,8 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
     padding: 3px 4px; gap: 4px; flex-shrink: 0;
   }
   .tab-btn {
-    height: 38px; min-width: 0; border: 0; border-radius: 8px;
-    background: transparent; color: var(--muted); font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    height: var(--tap-min); min-height: var(--tap-min); min-width: 0; border: 0; border-radius: 8px;
+    background: transparent; color: var(--muted); font-size: 0.78rem; font-weight: 700; cursor: pointer;
   }
   .tab-btn.active { background: var(--accent); color: var(--accent-ink); }
   .dm-cell { height: 24px; font-size: 0.63rem; }
@@ -686,7 +697,7 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Skat Classic</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -874,15 +885,14 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
               <button id="actionBtn" type="button" class="act-btn primary" data-text="play">Play</button>
               <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
               <button id="sortBtn" type="button" class="act-btn" data-text="sortSuit">By Suit</button>
-              <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
             </div>
 
             <!-- Compact Mobile Quick Strip -->
             <div class="mobile-quick-strip" aria-label="Quick controls">
               <button id="mqUndoBtn" type="button" class="mq-btn" data-text="undo">↶ Undo</button>
               <button id="mqEvalBtn" type="button" class="mq-btn" data-text="evalBtn">◎ Eval</button>
-              <button id="mqNewBtn" type="button" class="mq-btn" data-text="newRound">↺ New</button>
               <button id="mqModeBtn" type="button" class="mq-btn" data-text="modeMenu">☰ Mode</button>
+              <button id="mqNewBtn" type="button" class="mq-btn" data-text="newRound">↺ New</button>
             </div>
           </div>
 
@@ -1046,15 +1056,19 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
             <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
             <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
           </div>
-          <div class="field-row">
-            <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
-            <select id="p2pTransportSelect" class="ctrl-select">
-              <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
-              <option value="local" data-text="transportLocal">Same-Browser Tabs</option>
-            </select>
-          </div>
+          <details class="p2p-adv">
+            <summary data-text="transportLabel">Transport</summary>
+            <div class="field-row">
+              <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
+              <select id="p2pTransportSelect" class="ctrl-select">
+                <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
+                <option value="local" data-text="transportLocal">Same-Browser Tabs</option>
+              </select>
+            </div>
+          </details>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
+            <button id="p2pStartNowBtn" type="button" class="mini-btn primary-mini" data-text="p2pStartNow" hidden>Start Now</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI takes over)</button>
             <button id="disconnectBtn" type="button" class="mini-btn" data-text="disconnect">Close Room</button>
           </div>
@@ -1072,21 +1086,6 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
           <label class="switch-row"><input id="rAllowRamsch" type="checkbox"><span data-text="ruleRamsch">All-pass → Ramsch</span></label>
           <label class="switch-row"><input id="rSeegerScoring" type="checkbox"><span data-text="ruleSeeger">Seeger bonus (+50/-50/+40)</span></label>
           <label class="switch-row"><input id="rAllowKontra" type="checkbox"><span data-text="ruleKontra">Allow Kontra / Re (×2/×4)</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits</span></label>
         </div>
       </div>
     </div>
@@ -1201,7 +1200,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
-        <a id="feedbackLink" class="more-apps-link feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=skat&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / Suggest / Wishlist</a>
+        <a id="feedbackLink" class="more-apps-link feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=skat&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / Suggest / Wishlist</a>
       </footer>
     </div>
   </dialog>
@@ -1221,7 +1220,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1375,14 +1374,18 @@ const _baseEn = {
   "roundLost": "{name} loses!",
   "overbidTag": "Overbid (Überreizt)!",
   "ramschTitle": "Ramsch Complete",
-  "cryptoVerified": "SRA crypto verified",
+  "cryptoVerified": "Host SRA shuffle verified",
   "hostAiLabel": "AI run by host",
   "playMode": "Play Mode",
   "assistPolicy": "Computer assist",
   "assistOff": "Off",
   "assistAll": "All players",
   "assistSeat0": "South only",
-  "p2pCryptoNote": "Zero-trust Mental Poker (SRA) 32-card deal: Mode A deals 10×3 private hands + 2 encrypted Skat cards (only the declarer decrypts them if picking up). Post-round key proof verifies fairness.",
+  "p2pCryptoNote": "Online P2P uses host-side 257-bit SRA 32-card shuffle with post-round verification. Share the 4-char room code to wait for friends, or start immediately with AI filling empty seats.",
+  "p2pStartNow": "Start Now (AI fills empty)",
+  "p2pWaitingSeats": "{n}/3 human seated",
+  "confirmNewRound": "Round in progress — tap New again within 3s to restart.",
+  "confirmResetScores": "Tap Reset again within 3s to clear scoreboard.",
   "createRoom": "Create Room",
   "joinRoom": "Join",
   "spectate": "Spectate",
@@ -1434,7 +1437,7 @@ const _baseEn = {
   "helpBidding": "Reizen runs in two duels: Middlehand bids to Forehand, then Rearhand bids to the winner. Spitzen (Mit/Ohne continuous top trumps) sets mult = m + 1 (+1 Hand, Schneider, Schwarz, Ouvert). Winning below your bid (Überreizt) loses double!",
   "helpUndo": "Against AI, Undo is always approved immediately. Between humans, Undo requires opponent consent. Controls use Undo and Forward.",
   "helpEval": "Enable “◎ Eval” to see safe max bid, Spitzen breakdown, optimal 2-card discard, and live card recommendations calculated strictly from visible cards.",
-  "helpCrypto": "Online P2P uses zero-trust 257-bit SRA commutative encryption (deckSize 32). The 2 Skat cards stay encrypted unless the declarer chooses to pick them up. Post-round keys verify zero tampering.",
+  "helpCrypto": "Online P2P uses host-side 257-bit SRA shuffle (deckSize 32) with per-seat private view sync and post-round key verification.",
   "helpLeisure": "Pure casual entertainment using virtual scores only — no real money, wagers, or deposits.",
   "fatalTitle": "Unexpected error",
   "resetAndReload": "Reset & Refresh",
@@ -1606,14 +1609,18 @@ const _overrides = {
     "roundLost": "{name} 落敗！",
     "overbidTag": "超叫（Überreizt）雙倍罰分！",
     "ramschTitle": "Ramsch 躲分局結算",
-    "cryptoVerified": "已通過 SRA 加密驗牌",
+    "cryptoVerified": "主機 SRA 洗牌已驗證",
     "hostAiLabel": "AI 由房主端代算",
     "playMode": "遊玩模式",
     "assistPolicy": "電腦輔助評估",
     "assistOff": "關閉",
     "assistAll": "全員可用",
     "assistSeat0": "僅南家",
-    "p2pCryptoNote": "零信任 Mental Poker（SRA 32 張）：Mode A 發每人 10 張加密手牌＋保留 2 張加密 Skat 底牌（僅莊家撿底牌時單人解密），局後公開金鑰驗牌。",
+    "p2pCryptoNote": "線上對戰採主機端 257-bit SRA 32 張洗牌與局後驗證。可分享 4 碼房號等朋友入座，或直接開局由電腦補齊空位。",
+    "p2pStartNow": "立即開局（空位補 AI）",
+    "p2pWaitingSeats": "{n}/3 真人已入座",
+    "confirmNewRound": "牌局進行中：3 秒內再按一次「↺ 新一局」確認重開。",
+    "confirmResetScores": "3 秒內再按一次「歸零」確認清除累計戰績。",
     "createRoom": "建立房間",
     "joinRoom": "加入",
     "spectate": "觀戰",
@@ -1665,7 +1672,7 @@ const _overrides = {
     "helpBidding": "**Reizen 叫分**分兩輪對決：中家向首家喊分，勝者再與尾家對決。**Spitzen 倍數**依連續持有（Mit）或缺少（Ohne）最高王牌張數 m 計算：倍數 = m + 1（另加 Hand / Schneider / Schwarz / Ouvert）。若牌值低於叫分（**Überreizt 超叫**）或未達標，則雙倍倒扣。",
     "helpUndo": "對電腦對戰時**悔棋隨時無條件同意**；真人對戰（同機／P2P）採請求並經對方同意制。按鈕統一為「**↶ 悔棋 │ ↷ 前進**」。",
     "helpEval": "開啟「**◎ 評估**」可即時查看安全最高可叫分、Spitzen 倍數解說、最佳扣底與建議出牌，且嚴格僅依公開資訊與自身手牌運算。",
-    "helpCrypto": "線上對戰採用 **257-bit SRA 可交換加密（deckSize: 32）**，2 張 Skat 底牌僅在莊家選撿底牌時單人解密，局後公開金鑰自動驗牌。",
+    "helpCrypto": "線上對戰採用**主機端 257-bit SRA 洗牌（deckSize: 32）**，依座位隔離派發各自手牌視野，並於局後進行金鑰驗證。",
     "helpLeisure": "純休閒免費娛樂定性，僅採虛擬計分，嚴禁任何真實金錢、儲值或賭博行為。",
     "fatalTitle": "發生未預期錯誤",
     "resetAndReload": "重設並重新載入",
@@ -1819,13 +1826,18 @@ const _overrides = {
     "roundLost": "{name} 落败！",
     "overbidTag": "超叫（Überreizt）双倍罚分！",
     "ramschTitle": "Ramsch 躲分局结算",
-    "cryptoVerified": "已通过 SRA 加密验牌",
+    "cryptoVerified": "主机 SRA 洗牌已验证",
     "hostAiLabel": "AI 由房主端代算",
     "playMode": "游玩模式",
     "assistPolicy": "电脑辅助评估",
     "assistOff": "关闭",
     "assistAll": "全员可用",
     "assistSeat0": "仅南家",
+    "p2pCryptoNote": "在线对战采用主机端 257-bit SRA 32 张洗牌与局后验证。可分享 4 码房号等朋友入座，或直接开局由电脑补齐空位。",
+    "p2pStartNow": "立即开局（空位补 AI）",
+    "p2pWaitingSeats": "{n}/3 真人已入座",
+    "confirmNewRound": "牌局进行中：3 秒内再按一次「↺ 新一局」确认重开。",
+    "confirmResetScores": "3 秒内再按一次「归零」确认清除累计战绩。",
     "createRoom": "创建房间",
     "joinRoom": "加入",
     "spectate": "观战",
@@ -1866,7 +1878,7 @@ const _overrides = {
     "helpBidding": "Reizen 两轮竞叫决定庄家，Spitzen 连续含/缺王牌决定倍数，超叫或失败双倍扣分。",
     "helpUndo": "对电脑随时同意悔棋；真人们对战需对方同意。按钮统一为“**↶ 悔棋 │ ↷ 前进**”。",
     "helpEval": "开启“**◎ 评估**”查看安全叫分上限、Spitzen 与建议出牌。",
-    "helpCrypto": "联机采用 **257-bit SRA 可交换加密**，局后自动验牌。",
+    "helpCrypto": "联机采用**主机端 257-bit SRA 洗牌（deckSize: 32）**，按座位隔离同步各自手牌视野，并于局后进行密钥验证。",
     "helpLeisure": "纯休闲免费娱乐，仅使用虚拟计分，无真实金钱赌博。"
   },
   "ja": { "name": "日本語", "appTitle": "スカート", "help": "ヘルプ", "close": "閉じる", "language": "言語", "auto": "自動検出", "download": "オフライン HTML を保存", "checkUpdate": "更新を確認してインストール", "updates": "更新するには「更新を確認してインストール」を選択してください。", "downloadHelp": "現在の版をオフライン HTML として保存します。", "fixedVersion": "この HTML ファイルはオンラインでも自動更新されません。", "moreApps": "TaiOne の他のアプリを見る ↗", "feedbackLink": "不具合報告・要望", "play": "出す", "undo": "↶ 待った", "forward": "↷ 進む", "evalBtn": "◎ 評価", "newRound": "↺ 新局", "modeMenu": "☰ モード", "share": "共有", "tabTable": "卓", "tabTracker": "記録表", "tabRecord": "棋譜", "tabEval": "評価", "scoreboard": "累計スコア", "resetScores": "リセット", "moveRecord": "出牌記録", "recordIO": "保存／読込", "puzzles": "詰み問題", "passCall": "パス", "modeSolo": "AI 対戦", "modeLocal": "同端末対戦", "modeP2P": "オンライン", "applyStart": "適用して開始", "cancel": "キャンセル" },
@@ -5753,6 +5765,8 @@ if (typeof module !== 'undefined' && module.exports) {
   let pendingPassSeat = -1;
   let curtainRevealedForSeat = -1;
   let toastTimer = null;
+  let newRoundArmTimer = null;
+  let resetScoreArmTimer = null;
   let declareDraft = { gameType: 'suit', trumpSuit: 0, announcedSchneider: false, announcedSchwarz: false, isOuvert: false };
   let lastRoundCounted = false;
 
@@ -5779,9 +5793,18 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
+  function disarmConfirmations() {
+    if (newRoundArmTimer) { clearTimeout(newRoundArmTimer); newRoundArmTimer = null; }
+    if (resetScoreArmTimer) { clearTimeout(resetScoreArmTimer); resetScoreArmTimer = null; }
+    [$('newRoundBtn'), $('mqNewBtn'), $('resetScoreBtn')].forEach(el => {
+      if (el) el.classList.remove('confirm-armed');
+    });
+  }
+
   function cleanup(opts) {
     const o = opts || {};
     clearTimers();
+    disarmConfirmations();
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     pendingUndoRequester = -1;
     if (o.closeTransport) {
@@ -5968,9 +5991,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyFeltAndColors() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
-    if ($('feltSelect')) $('feltSelect').value = prefs.felt;
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
-    if ($('fourColorToggle')) $('fourColorToggle').checked = Boolean(prefs.fourColor);
     if ($('helpFourColor')) $('helpFourColor').checked = Boolean(prefs.fourColor);
   }
 
@@ -6020,6 +6041,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   let pendingUndoRequester = -1;
+  let pendingUndoFromPeer = null;
   function requestUndo() {
     if (playMode === 'p2p' && transport && !p2pIsHost) {
       transport.sendTo(transport.hostPeerId, { type: 'undo_request', fromSeat: p2pMySeat });
@@ -6034,12 +6056,22 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     if (playMode === 'local') {
       pendingUndoRequester = activeViewerSeat();
+      pendingUndoFromPeer = null;
       $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(pendingUndoRequester) });
       $('undoReqDialog').showModal();
       return;
     }
     if (playMode === 'p2p' && p2pIsHost) {
-      performUndo();
+      // If remote human players are seated, ask their consent before undoing
+      const remotePeers = Array.from(p2pPeerSeats.keys());
+      if (remotePeers.length === 0) {
+        performUndo();
+      } else {
+        for (const pid of remotePeers) {
+          transport.sendTo(pid, { type: 'undo_request', fromSeat: p2pMySeat });
+        }
+        showToast(t('waitTurn', { name: t('undoRequestTitle') }));
+      }
     }
   }
 
@@ -6248,12 +6280,6 @@ if (typeof module !== 'undefined' && module.exports) {
     selectedCards = [];
     hintedCards = [];
     if (playMode === 'p2p' && p2pIsHost) {
-      // Only declarer gets the Skat decryption slots in P2P!
-      if (pickUp && seat !== p2pMySeat) {
-        for (const [pid, s] of p2pPeerSeats.entries()) {
-          if (s === seat) transport.sendTo(pid, { type: 'mp_skat_key', seat, skat: state.hands[seat].slice(-2) });
-        }
-      }
       broadcastStateSync();
     }
     renderAll();
@@ -6419,7 +6445,7 @@ if (typeof module !== 'undefined' && module.exports) {
         if (status === 'ready') {
           showToast(p2pIsHost ? t('roomCreated', { n: info }) : t('roomJoined', { n: info }));
           updateP2PLobbyUI();
-          if (p2pIsHost) startP2PRound();
+          if (!p2pIsHost && $('modeDialog')?.open) $('modeDialog').close();
         } else if (status === 'rejected') {
           showToast(t('spectatorFull'));
         }
@@ -6434,7 +6460,12 @@ if (typeof module !== 'undefined' && module.exports) {
             if (state) SC.bumpControllerEpoch(state);
           }
         }
-        broadcastStateSync();
+        if (p2pSession) {
+          broadcastStateSync();
+        } else if (p2pPeerSeats.size >= 2) {
+          if ($('modeDialog')?.open) $('modeDialog').close();
+          startP2PRound();
+        }
         updateP2PLobbyUI();
       },
       onPeerLeave: (peerId) => {
@@ -6454,15 +6485,36 @@ if (typeof module !== 'undefined' && module.exports) {
       onMessage: (msg, fromPeer) => {
         if (!msg) return;
         if (msg.type === 'state_sync') {
+          if ($('modeDialog')?.open) $('modeDialog').close();
           applyRemoteSync(msg);
           return;
         }
-        if (msg.type === 'undo_request' && p2pIsHost) {
-          const allowedSeat = p2pPeerSeats.get(fromPeer);
-          if (!Number.isInteger(allowedSeat)) return;
-          pendingUndoRequester = allowedSeat;
-          $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(allowedSeat) });
-          $('undoReqDialog').showModal();
+        if (msg.type === 'undo_request') {
+          if (p2pIsHost) {
+            const allowedSeat = p2pPeerSeats.get(fromPeer);
+            if (!Number.isInteger(allowedSeat)) return;
+            pendingUndoRequester = allowedSeat;
+            pendingUndoFromPeer = fromPeer;
+            $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(allowedSeat) });
+            $('undoReqDialog').showModal();
+          } else if (playMode === 'p2p') {
+            const reqSeat = Number.isInteger(msg.fromSeat) ? msg.fromSeat : 0;
+            pendingUndoRequester = reqSeat;
+            pendingUndoFromPeer = fromPeer;
+            $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(reqSeat) });
+            $('undoReqDialog').showModal();
+          }
+          return;
+        }
+        if (msg.type === 'undo_response') {
+          if (p2pIsHost) {
+            const allowedSeat = p2pPeerSeats.get(fromPeer);
+            if (!Number.isInteger(allowedSeat)) return;
+            if (msg.accepted) performUndo();
+            else showToast(t('undoDeclined'));
+          } else if (!msg.accepted) {
+            showToast(t('undoDeclined'));
+          }
           return;
         }
         if (msg.type === 'action' && p2pIsHost) {
@@ -6489,15 +6541,19 @@ if (typeof module !== 'undefined' && module.exports) {
   function updateP2PLobbyUI() {
     const infoEl = $('p2pRoomInfo');
     const leaveRow = $('p2pLeaveRow');
+    const startBtn = $('p2pStartNowBtn');
     if (!infoEl || !leaveRow) return;
     if (!transport) {
       infoEl.hidden = true;
       leaveRow.hidden = true;
+      if (startBtn) startBtn.hidden = true;
       return;
     }
     infoEl.hidden = false;
-    infoEl.textContent = t('p2pRoomLabel') + ': ' + p2pRoomCode + ' · ' + (p2pIsHost ? t('hostAiLabel') : t('seatLabelShort') + ' ' + p2pMySeat);
+    const seatedCount = p2pIsHost ? (1 + p2pPeerSeats.size) : 0;
+    infoEl.textContent = t('p2pRoomLabel') + ': ' + p2pRoomCode + ' · ' + (p2pIsHost ? t('p2pWaitingSeats', { n: seatedCount }) : t('seatLabelShort') + ' ' + p2pMySeat);
     leaveRow.hidden = false;
+    if (startBtn) startBtn.hidden = !(p2pIsHost && !p2pSession);
   }
 
   // ---- Rendering ----
@@ -6764,11 +6820,12 @@ if (typeof module !== 'undefined' && module.exports) {
       if (legal.canHold) holdBtn.textContent = t('holdAction', { n: legal.holdValue });
       stepBtn.hidden = !(legal.minBid !== null && !legal.canHold);
       if (!stepBtn.hidden) stepBtn.textContent = t('bidAction', { n: legal.minBid });
-      customWrap.hidden = !(legal.bidOptions && legal.bidOptions.length > 1);
+      const jumpOptions = (legal.bidOptions || []).filter(v => legal.minBid === null || v > legal.minBid);
+      customWrap.hidden = !(!legal.canHold && jumpOptions.length > 0);
       if (!customWrap.hidden) {
         const sel = $('bidValueSelect');
         sel.replaceChildren();
-        for (const v of legal.bidOptions.slice(0, 14)) {
+        for (const v of jumpOptions) {
           const opt = document.createElement('option');
           opt.value = String(v);
           opt.textContent = String(v);
@@ -6823,7 +6880,6 @@ if (typeof module !== 'undefined' && module.exports) {
     const actBtn = $('actionBtn');
     const hintBtn = $('hintBtn');
     const sortBtn = $('sortBtn');
-    const clearBtn = $('clearSelBtn');
     if (!state || !actBtn) return;
 
     sortBtn.textContent = prefs.sortMode === 'suit' ? t('sortRank') : t('sortSuit');
@@ -6834,7 +6890,6 @@ if (typeof module !== 'undefined' && module.exports) {
       actBtn.textContent = resultHiddenForReview ? t('viewResult') : t('nextRound');
       actBtn.disabled = false;
       hintBtn.disabled = true;
-      clearBtn.disabled = true;
       return;
     }
 
@@ -6842,7 +6897,6 @@ if (typeof module !== 'undefined' && module.exports) {
       actBtn.textContent = t('play');
       actBtn.disabled = true;
       hintBtn.disabled = true;
-      clearBtn.disabled = selectedCards.length === 0;
       return;
     }
 
@@ -6850,7 +6904,6 @@ if (typeof module !== 'undefined' && module.exports) {
       actBtn.textContent = t('discardAction') + ' (' + selectedCards.length + '/2)';
       actBtn.disabled = selectedCards.length !== 2;
       hintBtn.disabled = false;
-      clearBtn.disabled = selectedCards.length === 0;
       return;
     }
 
@@ -6858,14 +6911,12 @@ if (typeof module !== 'undefined' && module.exports) {
       actBtn.textContent = t('play');
       actBtn.disabled = selectedCards.length !== 1;
       hintBtn.disabled = false;
-      clearBtn.disabled = selectedCards.length === 0;
       return;
     }
 
     actBtn.textContent = t('play');
     actBtn.disabled = true;
     hintBtn.disabled = false;
-    clearBtn.disabled = selectedCards.length === 0;
   }
 
   function renderHand() {
@@ -7378,9 +7429,7 @@ if (typeof module !== 'undefined' && module.exports) {
       btn.onclick = () => { const dlg = $(btn.dataset.close); if (dlg && dlg.open) dlg.close(); };
     });
 
-    $('feltSelect').onchange = e => { prefs.felt = e.target.value; savePrefs(); applyFeltAndColors(); };
     $('helpFeltSelect').onchange = e => { prefs.felt = e.target.value; savePrefs(); applyFeltAndColors(); };
-    $('fourColorToggle').onchange = e => { prefs.fourColor = e.target.checked; savePrefs(); applyFeltAndColors(); renderAll(); };
     $('helpFourColor').onchange = e => { prefs.fourColor = e.target.checked; savePrefs(); applyFeltAndColors(); renderAll(); };
 
     // Bidding buttons
@@ -7407,9 +7456,31 @@ if (typeof module !== 'undefined' && module.exports) {
         renderActionPanels();
       };
     });
-    $('decSchneider').onchange = e => { declareDraft.announcedSchneider = e.target.checked; renderActionPanels(); };
-    $('decSchwarz').onchange = e => { declareDraft.announcedSchwarz = e.target.checked; renderActionPanels(); };
-    $('decOuvert').onchange = e => { declareDraft.isOuvert = e.target.checked; renderActionPanels(); };
+    $('decSchneider').onchange = e => {
+      declareDraft.announcedSchneider = e.target.checked;
+      if (!e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.announcedSchwarz = false;
+        declareDraft.isOuvert = false;
+      }
+      renderActionPanels();
+    };
+    $('decSchwarz').onchange = e => {
+      declareDraft.announcedSchwarz = e.target.checked;
+      if (e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.announcedSchneider = true;
+      } else if (!e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.isOuvert = false;
+      }
+      renderActionPanels();
+    };
+    $('decOuvert').onchange = e => {
+      declareDraft.isOuvert = e.target.checked;
+      if (e.target.checked && declareDraft.gameType !== 'null') {
+        declareDraft.announcedSchneider = true;
+        declareDraft.announcedSchwarz = true;
+      }
+      renderActionPanels();
+    };
     $('declareConfirmBtn').onclick = () => commitDeclare(SC.currentTurnSeat(state), declareDraft);
 
     // Kontra / Re
@@ -7441,7 +7512,25 @@ if (typeof module !== 'undefined' && module.exports) {
         selectedCards = hintedCards.slice();
       } else if (state.phase === 'bidding') {
         const d = AI.chooseBid(vis, viewer, 6, 555);
-        showToast(t('evalRecContract') + ': ' + (d.action === 'pass' ? t('passCall') : d.action + ' ' + d.value));
+        const bidLabel = d.action === 'pass'
+          ? t('passCall')
+          : d.action === 'hold'
+            ? t('holdAction', { n: d.value })
+            : t('bidAction', { n: d.value });
+        showToast(t('evalRecContract') + ': ' + bidLabel);
+        return;
+      } else if (state.phase === 'skatChoice') {
+        const d = AI.chooseSkatChoice(vis, viewer, 6);
+        showToast(d.pickUp ? t('evalPickupRec') : t('evalHandRec'));
+        return;
+      } else if (state.phase === 'declare') {
+        const c = AI.chooseDeclaration(vis, viewer, 6);
+        showToast(t('evalRecContract') + ': ' + SC.contractShortLabel(c));
+        return;
+      } else if (state.phase === 'kontra') {
+        const a = AI.chooseKontraAction(vis, viewer, 6);
+        showToast(a === 'pass' ? t('skipBtn') : (state.kontraLevel === 1 ? t('reBtn') : t('kontraBtn')));
+        return;
       }
       renderHand();
       renderActionButtons();
@@ -7453,7 +7542,6 @@ if (typeof module !== 'undefined' && module.exports) {
       renderHand();
       renderActionButtons();
     };
-    $('clearSelBtn').onclick = () => { selectedCards = []; hintedCards = []; renderHand(); renderActionButtons(); };
 
     // Result actions
     $('resultNextBtn').onclick = () => {
@@ -7478,6 +7566,17 @@ if (typeof module !== 'undefined' && module.exports) {
     $('evalToggleBtn').onclick = toggleEval;
     $('mqEvalBtn').onclick = toggleEval;
     const startFresh = () => {
+      const inProgress = Boolean(state && state.phase !== 'roundEnd' && state.phase !== 'misdeal' && state.actionLog.length > 0);
+      if (inProgress && !newRoundArmTimer) {
+        [$('newRoundBtn'), $('mqNewBtn')].forEach(el => { if (el) el.classList.add('confirm-armed'); });
+        showToast(t('confirmNewRound'));
+        newRoundArmTimer = setTimeout(() => {
+          newRoundArmTimer = null;
+          [$('newRoundBtn'), $('mqNewBtn')].forEach(el => { if (el) el.classList.remove('confirm-armed'); });
+        }, 3500);
+        return;
+      }
+      disarmConfirmations();
       dealer = (dealer + 1) % 3; roundNumber += 1;
       if (playMode === 'p2p' && p2pIsHost) startP2PRound();
       else { if (playMode === 'puzzle') playMode = 'solo'; startNewRound(); }
@@ -7487,8 +7586,20 @@ if (typeof module !== 'undefined' && module.exports) {
     $('modeBtn').onclick = openModeDialog;
     $('mqModeBtn').onclick = openModeDialog;
 
-    // Score reset
+    // Score reset (2-tap confirm when scores exist)
     $('resetScoreBtn').onclick = () => {
+      const sb = loadScore(isMultiMode());
+      const hasData = sb.rounds > 0 || sb.points.some(p => p !== 0);
+      if (hasData && !resetScoreArmTimer) {
+        $('resetScoreBtn').classList.add('confirm-armed');
+        showToast(t('confirmResetScores'));
+        resetScoreArmTimer = setTimeout(() => {
+          resetScoreArmTimer = null;
+          if ($('resetScoreBtn')) $('resetScoreBtn').classList.remove('confirm-armed');
+        }, 3500);
+        return;
+      }
+      disarmConfirmations();
       saveScore(isMultiMode(), { schemaVersion: SCHEMA_VERSION, points: [0, 0, 0], wins: [0, 0, 0], rounds: 0 });
       renderScoreboard();
       showToast(t('scoresReset'));
@@ -7502,8 +7613,27 @@ if (typeof module !== 'undefined' && module.exports) {
     };
 
     // Undo consent modal
-    $('undoAcceptBtn').onclick = () => { $('undoReqDialog').close(); performUndo(); };
-    $('undoDeclineBtn').onclick = () => { $('undoReqDialog').close(); showToast(t('undoDeclined')); };
+    $('undoAcceptBtn').onclick = () => {
+      $('undoReqDialog').close();
+      if (playMode === 'p2p' && transport && !p2pIsHost) {
+        transport.sendTo(transport.hostPeerId, { type: 'undo_response', accepted: true, fromSeat: p2pMySeat });
+      } else {
+        performUndo();
+      }
+      pendingUndoFromPeer = null;
+    };
+    $('undoDeclineBtn').onclick = () => {
+      $('undoReqDialog').close();
+      if (playMode === 'p2p' && transport) {
+        if (!p2pIsHost) {
+          transport.sendTo(transport.hostPeerId, { type: 'undo_response', accepted: false, fromSeat: p2pMySeat });
+        } else if (pendingUndoFromPeer) {
+          transport.sendTo(pendingUndoFromPeer, { type: 'undo_response', accepted: false });
+        }
+      }
+      pendingUndoFromPeer = null;
+      showToast(t('undoDeclined'));
+    };
 
     // Side tabs & mobile tabs
     document.querySelectorAll('.side-tab-btn').forEach(b => {
@@ -7565,6 +7695,9 @@ if (typeof module !== 'undefined' && module.exports) {
         if (nextMode === 'solo') seatKinds = ['human', 'ai', 'ai'];
         updateP2PLobbyUI();
         startNewRound();
+      } else if (p2pIsHost && transport && !p2pSession) {
+        startP2PRound();
+        updateP2PLobbyUI();
       } else {
         renderAll();
       }
@@ -7572,6 +7705,15 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // P2P room actions
     $('createRoomBtn').onclick = () => setupTransport({ isHost: true, role: 'player' });
+    if ($('p2pStartNowBtn')) {
+      $('p2pStartNowBtn').onclick = () => {
+        if (p2pIsHost && transport) {
+          if ($('modeDialog')?.open) $('modeDialog').close();
+          startP2PRound();
+          updateP2PLobbyUI();
+        }
+      };
+    }
     $('joinRoomBtn').onclick = () => {
       const code = P2P ? P2P.normalizeRoomCode($('joinRoomInput').value) : '';
       if (code.length !== 4) { showToast(t('roomCodeInvalid')); return; }
