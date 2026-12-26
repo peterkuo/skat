@@ -3331,7 +3331,9 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function previewGameValue(cards12, contract) {
-    if (!contract || contract.gameType === 'ramsch') return { base: 0, mult: 0, value: 0, spitzen: { kind: 'none', count: 0, baseMult: 1 } };
+    if (!contract || contract.gameType === 'ramsch' || !Array.isArray(cards12) || !cards12.length) {
+      return { base: 0, mult: 0, value: 0, spitzen: { kind: 'none', count: 0, baseMult: 1 } };
+    }
     if (contract.gameType === 'null') {
       const val = nullContractValue(contract);
       return { base: val, mult: 1, value: val, spitzen: { kind: 'none', count: 0, baseMult: 1 } };
@@ -3453,7 +3455,11 @@ if (typeof module !== 'undefined' && module.exports) {
         spitzen: Object.assign({}, st.result.spitzen)
       }) : null,
       cryptoProofOk: Boolean(st.cryptoProofOk),
-      cryptoVerifiedText: st.cryptoVerifiedText || ''
+      cryptoVerifiedText: st.cryptoVerifiedText || '',
+      seq: Number.isInteger(st.seq) ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+      roundNo: Number.isInteger(st.roundNo) ? st.roundNo : 1,
+      processedReqIds: Array.isArray(st.processedReqIds) ? st.processedReqIds.slice() : []
     };
   }
 
@@ -3530,7 +3536,11 @@ if (typeof module !== 'undefined' && module.exports) {
       actionLog: [],
       result: null,
       cryptoProofOk: false,
-      cryptoVerifiedText: ''
+      cryptoVerifiedText: '',
+      seq: Number.isInteger(o.seq) ? o.seq : 0,
+      controllerEpoch: Number.isInteger(o.controllerEpoch) ? o.controllerEpoch : 0,
+      roundNo: Number.isInteger(o.roundNo) ? o.roundNo : 1,
+      processedReqIds: []
     };
   }
 
@@ -3587,6 +3597,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyBidAction(st, seat, action, value) {
     if (st.phase !== 'bidding') throw new Error('Not in bidding phase');
+    if (!Number.isInteger(seat) || seat < 0 || seat > 2) throw new Error('Invalid seat: ' + seat);
     const expectedSeat = currentTurnSeat(st);
     if (seat !== expectedSeat) throw new Error('Not seat ' + seat + ' turn to bid');
     const b = st.bidding;
@@ -3661,8 +3672,11 @@ if (typeof module !== 'undefined' && module.exports) {
 
     if (action === 'bid') {
       if (b.turn !== 'bidder') throw new Error('Responder must hold or pass');
+      if (typeof value === 'boolean' || value === null || value === '') {
+        throw new Error('Illegal bid value: ' + value);
+      }
       const v = Number(value);
-      if (!BID_VALUES.includes(v) || v < 18 || (b.currentBid > 0 && v <= b.currentBid)) {
+      if (!Number.isFinite(v) || !BID_VALUES.includes(v) || v < 18 || (b.currentBid > 0 && v <= b.currentBid)) {
         throw new Error('Illegal bid value: ' + value);
       }
       if (b.stage === 3 && v !== 18) throw new Error('Vorhand must bid exactly 18');
@@ -3686,7 +3700,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applySkatChoice(st, seat, pickUp) {
     if (st.phase !== 'skatChoice') throw new Error('Not in skatChoice phase');
-    if (seat !== st.declarer) throw new Error('Only declarer chooses Skat');
+    if (!Number.isInteger(seat) || seat !== st.declarer) throw new Error('Only declarer chooses Skat');
     st.actionLog.push({ type: 'skatChoice', seat, pickUp: Boolean(pickUp) });
     if (pickUp) {
       st.skatPickedUp = true;
@@ -3705,14 +3719,18 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyDiscard(st, seat, cards2) {
     if (st.phase !== 'discard') throw new Error('Not in discard phase');
-    if (seat !== st.declarer) throw new Error('Only declarer discards');
+    if (!Number.isInteger(seat) || seat !== st.declarer) throw new Error('Only declarer discards');
     if (!Array.isArray(cards2) || cards2.length !== 2 || cards2[0] === cards2[1]) {
       throw new Error('Must discard exactly 2 distinct cards');
     }
+    // Pre-validate both cards exist before mutating hand (atomic discard)
     for (const c of cards2) {
-      const idx = st.hands[seat].indexOf(c);
-      if (idx === -1) throw new Error('Card not in declarer hand: ' + c);
-      st.hands[seat].splice(idx, 1);
+      if (!Number.isInteger(c) || st.hands[seat].indexOf(c) === -1) {
+        throw new Error('Card not in declarer hand: ' + c);
+      }
+    }
+    for (const c of cards2) {
+      st.hands[seat].splice(st.hands[seat].indexOf(c), 1);
     }
     st.handCounts[seat] = st.hands[seat].length;
     st.discardedSkat = cards2.slice();
@@ -3723,7 +3741,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyDeclare(st, seat, rawContract) {
     if (st.phase !== 'declare') throw new Error('Not in declare phase');
-    if (seat !== st.declarer) throw new Error('Only declarer declares contract');
+    if (!Number.isInteger(seat) || seat !== st.declarer) throw new Error('Only declarer declares contract');
     const c = normalizeContract(rawContract, st.isHand);
     if (c.gameType === 'ramsch') throw new Error('Cannot declare Ramsch');
     st.contract = c;
@@ -3754,9 +3772,10 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyKontraAction(st, seat, action) {
     if (st.phase !== 'kontra') throw new Error('Not in kontra phase');
-    if (seat !== st.turn) throw new Error('Not seat ' + seat + ' turn for Kontra/Re');
+    if (!Number.isInteger(seat) || seat !== st.turn) throw new Error('Not seat ' + seat + ' turn for Kontra/Re');
     if (st.kontraLevel === 0) {
       if (seat === st.declarer) throw new Error('Declarer cannot Kontra');
+      if (action !== 'kontra' && action !== 'pass') throw new Error('Illegal kontra action: ' + action);
       st.actionLog.push({ type: 'kontra', seat, action });
       if (action === 'kontra') {
         st.kontraLevel = 1;
@@ -3778,6 +3797,7 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     if (st.kontraLevel === 1) {
       if (seat !== st.declarer) throw new Error('Only declarer may Re');
+      if (action !== 're' && action !== 'pass') throw new Error('Illegal re action: ' + action);
       st.actionLog.push({ type: 'kontra', seat, action });
       if (action === 're') st.kontraLevel = 2;
       st.phase = 'playing';
@@ -3962,7 +3982,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyPlayCard(st, seat, card) {
     if (st.phase !== 'playing') throw new Error('Not in playing phase');
-    if (seat !== st.turn) throw new Error('Not seat ' + seat + ' turn');
+    if (!Number.isInteger(seat) || seat !== st.turn) throw new Error('Not seat ' + seat + ' turn');
     const legal = legalMoves(st, seat);
     if (!legal.includes(card)) throw new Error('Illegal card play: ' + PC.cardCode(card));
 
@@ -4024,10 +4044,76 @@ if (typeof module !== 'undefined' && module.exports) {
     return { trickCompleted: true, winner, trick: finished, roundEnded: false };
   }
 
+  const MAX_PROCESSED_REQ_IDS = 128;
+  const MAX_ACTION_LOG = 300;
+
+  function bumpControllerEpoch(st) {
+    if (!st) return st;
+    st.controllerEpoch = (Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0) + 1;
+    st.seq = (Number.isInteger(st.seq) ? st.seq : 0) + 1;
+    return st;
+  }
+
+  function applyActionDetailed(st, payload) {
+    if (!st || !payload || typeof payload !== 'object') {
+      throw new Error('Invalid action payload');
+    }
+    // Idempotency, out-of-order seq, roundNo, and controllerEpoch checks MUST run BEFORE roundEnd check.
+    const reqId = typeof payload.reqId === 'string' && payload.reqId.length > 0 ? payload.reqId : null;
+    if (reqId && Array.isArray(st.processedReqIds) && st.processedReqIds.includes(reqId)) {
+      return { state: st, duplicate: true, ignored: false, meta: null };
+    }
+    const curSeq = Number.isInteger(st.seq) ? st.seq : 0;
+    if (typeof payload.seq === 'number' && Number.isFinite(payload.seq) && payload.seq < curSeq) {
+      return { state: st, duplicate: false, ignored: true, meta: null };
+    }
+    const curRound = Number.isInteger(st.roundNo) ? st.roundNo : 1;
+    if (Number.isInteger(payload.roundNo) && payload.roundNo !== curRound) {
+      return { state: st, duplicate: false, ignored: true, meta: null };
+    }
+    const curEpoch = Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0;
+    if (typeof payload.expectedEpoch === 'number' && Number.isFinite(payload.expectedEpoch) && payload.expectedEpoch !== curEpoch) {
+      return { state: st, duplicate: false, ignored: true, meta: null };
+    }
+
+    if (st.phase === 'roundEnd' || st.phase === 'misdeal') {
+      throw new Error('Round already ended');
+    }
+    const seat = payload.seat;
+    if (!Number.isInteger(seat) || seat < 0 || seat > 2) {
+      throw new Error('Invalid seat: ' + seat);
+    }
+
+    const kind = payload.kind || payload.type;
+    let meta = null;
+    if (kind === 'bid') applyBidAction(st, seat, payload.action, payload.value);
+    else if (kind === 'skatChoice') applySkatChoice(st, seat, payload.pickUp);
+    else if (kind === 'discard') applyDiscard(st, seat, payload.cards);
+    else if (kind === 'declare') applyDeclare(st, seat, payload.contract);
+    else if (kind === 'kontra') applyKontraAction(st, seat, payload.action);
+    else if (kind === 'play') meta = applyPlayCard(st, seat, payload.card);
+    else throw new Error('Unknown action kind: ' + kind);
+
+    if (reqId) {
+      if (!Array.isArray(st.processedReqIds)) st.processedReqIds = [];
+      st.processedReqIds.push(reqId);
+      if (st.processedReqIds.length > MAX_PROCESSED_REQ_IDS) st.processedReqIds.shift();
+    }
+    if (Array.isArray(st.actionLog) && st.actionLog.length > MAX_ACTION_LOG) {
+      st.actionLog.splice(0, st.actionLog.length - MAX_ACTION_LOG);
+    }
+    st.seq = curSeq + 1;
+    return { state: st, duplicate: false, ignored: false, meta };
+  }
+
+  function applyAction(st, payload) {
+    return applyActionDetailed(st, payload).state;
+  }
+
   function visibleState(st, viewerSeat) {
     const isEnd = st.phase === 'roundEnd' || st.phase === 'misdeal';
     const isOuvert = Boolean(st.contract && st.contract.isOuvert && st.declarer >= 0);
-    const isSpec = viewerSeat == null || viewerSeat < 0 || viewerSeat > 2;
+    const isSpec = !Number.isInteger(viewerSeat) || viewerSeat < 0 || viewerSeat > 2;
     const hands = [0, 1, 2].map(s => {
       if (isEnd) return Array.isArray(st.hands[s]) ? st.hands[s].slice() : [];
       if (!isSpec && s === viewerSeat) return Array.isArray(st.hands[s]) ? st.hands[s].slice() : [];
@@ -4092,6 +4178,9 @@ if (typeof module !== 'undefined' && module.exports) {
       declarerPointsKnown: declarerTrickPts + knownSkatPts,
       defendersPoints: defendersPts,
       exposedVoids: st.exposedVoids.map(r => r.slice()),
+      seq: Number.isInteger(st.seq) ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+      roundNo: Number.isInteger(st.roundNo) ? st.roundNo : 1,
       result: st.result ? Object.assign({}, st.result, { seatDeltas: st.result.seatDeltas.slice(), augensBySeat: st.result.augensBySeat.slice() }) : null
     };
   }
@@ -4157,6 +4246,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     if (!obj || obj.format !== 'SKAT-RECORD' || obj.version !== 1) {
       throw new Error('Unsupported record payload');
+    }
+    if (!obj.deal || !Array.isArray(obj.deal.hands) || obj.deal.hands.length !== 3 || !Array.isArray(obj.deal.skat) || obj.deal.skat.length !== 2) {
+      throw new Error('Invalid deal layout');
     }
     const hands = obj.deal.hands.map(h => h.map(c => {
       const id = PC.parseCard(c);
@@ -4526,7 +4618,11 @@ if (typeof module !== 'undefined' && module.exports) {
     legalMoves,
     computeRoundScore,
     applyPlayCard,
+    bumpControllerEpoch,
+    applyActionDetailed,
+    applyAction,
     visibleState,
+    sanitizeStateForPlayer: visibleState,
     unseenCards,
     remainingAugens,
     serializeRecord,
@@ -5668,6 +5764,39 @@ if (typeof module !== 'undefined' && module.exports) {
   let p2pPeerSeats = new Map();
   let p2pProofText = '';
   let p2pSession = null;
+  let p2pSyncedSeq = -1;
+  let p2pSyncedRound = -1;
+  let localReqSeq = 0;
+
+  function nextReqId() {
+    localReqSeq += 1;
+    return (p2pRoomCode || 'local') + ':' + p2pMySeat + ':' + localReqSeq + ':' + Date.now().toString(36);
+  }
+
+  function resetRemoteSeatsToAi() {
+    if (playMode !== 'local') {
+      seatKinds = ['human', 'ai', 'ai'];
+    }
+  }
+
+  function cleanup(opts) {
+    const o = opts || {};
+    clearTimers();
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    pendingUndoRequester = -1;
+    if (o.closeTransport) {
+      if (transport) { transport.close(); transport = null; }
+      p2pPeerSeats.clear();
+      p2pIsHost = false;
+      p2pMySeat = 0;
+      p2pRoomCode = '';
+      p2pSession = null;
+      p2pProofText = '';
+      p2pSyncedSeq = -1;
+      p2pSyncedRound = -1;
+      resetRemoteSeatsToAi();
+    }
+  }
 
   window.skatCanRefresh = () => !state || state.phase === 'roundEnd' || state.phase === 'misdeal';
 
@@ -5856,12 +5985,19 @@ if (typeof module !== 'undefined' && module.exports) {
   function performUndo() {
     if (undoStack.length === 0) { showToast(t('nothingToUndo')); return; }
     clearTimers();
+    const prevSeq = state && Number.isInteger(state.seq) ? state.seq : 0;
+    const prevEpoch = state && Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
     redoStack.push(SC.cloneState(state));
     state = undoStack.pop();
+    // Never let seq or controllerEpoch roll back on Undo/Redo (prevents P2P clients dropping sync)
+    state.seq = prevSeq + 1;
+    state.controllerEpoch = prevEpoch + 1;
+    lastRoundCounted = state.phase === 'roundEnd' || state.phase === 'misdeal' ? lastRoundCounted : false;
     selectedCards = [];
     hintedCards = [];
     resultHiddenForReview = false;
     curtainRevealedForSeat = -1;
+    if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
     renderAll();
     showToast(t('undoDone'));
   }
@@ -5869,17 +6005,27 @@ if (typeof module !== 'undefined' && module.exports) {
   function performRedo() {
     if (redoStack.length === 0) { showToast(t('nothingToRedo')); return; }
     clearTimers();
+    const prevSeq = state && Number.isInteger(state.seq) ? state.seq : 0;
+    const prevEpoch = state && Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
     undoStack.push(SC.cloneState(state));
     state = redoStack.pop();
+    state.seq = prevSeq + 1;
+    state.controllerEpoch = prevEpoch + 1;
     selectedCards = [];
     hintedCards = [];
     resultHiddenForReview = false;
+    if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
     renderAll();
     showToast(t('redoDone'));
   }
 
   let pendingUndoRequester = -1;
   function requestUndo() {
+    if (playMode === 'p2p' && transport && !p2pIsHost) {
+      transport.sendTo(transport.hostPeerId, { type: 'undo_request', fromSeat: p2pMySeat });
+      showToast(t('waitTurn', { name: t('undoRequestTitle') }));
+      return;
+    }
     if (undoStack.length === 0) { showToast(t('nothingToUndo')); return; }
     if (playMode === 'solo' || playMode === 'puzzle') {
       // Constitution rule: AI ALWAYS unconditionally grants Undo!
@@ -5892,9 +6038,8 @@ if (typeof module !== 'undefined' && module.exports) {
       $('undoReqDialog').showModal();
       return;
     }
-    if (playMode === 'p2p' && transport) {
-      transport.broadcast({ type: 'undo_request', fromSeat: p2pMySeat });
-      showToast(t('waitTurn', { name: t('undoRequestTitle') }));
+    if (playMode === 'p2p' && p2pIsHost) {
+      performUndo();
     }
   }
 
@@ -5921,6 +6066,7 @@ if (typeof module !== 'undefined' && module.exports) {
       rules: prefs.rules,
       dealer: o.dealer != null ? o.dealer : dealer,
       seed: o.seed,
+      roundNo: roundNumber,
       initialScores: sb.points.slice(),
       hands: dealOverride ? dealOverride.hands : undefined,
       skat: dealOverride ? dealOverride.skat : undefined
@@ -6038,41 +6184,48 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!isAi) return;
 
     const lvl = seatLevels[seat] || prefs.aiLevel || 4;
+    const expectedEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
+    const expectedRound = Number.isInteger(state.roundNo) ? state.roundNo : roundNumber;
+    const expectedSeq = Number.isInteger(state.seq) ? state.seq : 0;
     aiTimer = setTimeout(() => {
       aiTimer = null;
       if (!state || SC.currentTurnSeat(state) !== seat) return;
+      if ((state.controllerEpoch || 0) !== expectedEpoch || (state.roundNo || 1) !== expectedRound || (state.seq || 0) !== expectedSeq) return;
       const vis = SC.visibleState(state, seat);
       const seed = (state.seed ^ (state.actionLog.length * 2654435761) ^ (seat * 97)) >>> 0;
       if (state.phase === 'bidding') {
         const d = AI.chooseBid(vis, seat, lvl, seed);
-        commitBid(seat, d.action, d.value);
+        commitBid(seat, d.action, d.value, { expectedEpoch });
       } else if (state.phase === 'skatChoice') {
         const d = AI.chooseSkatChoice(vis, seat, lvl);
-        commitSkatChoice(seat, d.pickUp);
+        commitSkatChoice(seat, d.pickUp, { expectedEpoch });
       } else if (state.phase === 'discard') {
         const pair = AI.chooseDiscard(vis, seat, lvl, seed);
-        commitDiscard(seat, pair);
+        commitDiscard(seat, pair, { expectedEpoch });
       } else if (state.phase === 'declare') {
         const c = AI.chooseDeclaration(vis, seat, lvl);
-        commitDeclare(seat, c);
+        commitDeclare(seat, c, { expectedEpoch });
       } else if (state.phase === 'kontra') {
         const a = AI.chooseKontraAction(vis, seat, lvl);
-        commitKontra(seat, a);
+        commitKontra(seat, a, { expectedEpoch });
       } else if (state.phase === 'playing') {
         const card = AI.choosePlay(vis, seat, lvl, seed);
-        if (card >= 0) commitPlay(seat, card);
+        if (card >= 0) commitPlay(seat, card, { expectedEpoch });
       }
     }, state.phase === 'playing' ? 320 : 280);
   }
 
   // ---- Action Commits ----
-  function commitBid(seat, action, value) {
+  function commitBid(seat, action, value, meta) {
+    const reqId = (meta && meta.reqId) || nextReqId();
     if (playMode === 'p2p' && !p2pIsHost) {
-      transport.broadcast({ type: 'action', kind: 'bid', seat, action, value });
+      transport.sendTo(transport.hostPeerId, { type: 'action', kind: 'bid', seat, action, value, reqId, seq: p2pSyncedSeq, roundNo: p2pSyncedRound });
       return;
     }
-    pushUndoSnapshot();
-    SC.applyBidAction(state, seat, action, value);
+    const snap = SC.cloneState(state);
+    const r = SC.applyActionDetailed(state, { kind: 'bid', seat, action, value, reqId, expectedEpoch: meta?.expectedEpoch, seq: meta?.seq, roundNo: meta?.roundNo });
+    if (r.duplicate || r.ignored) return;
+    undoStack.push(snap); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
     selectedCards = [];
     hintedCards = [];
     if (state.phase === 'misdeal') finalizeRoundIfNeeded();
@@ -6082,13 +6235,16 @@ if (typeof module !== 'undefined' && module.exports) {
     scheduleAiIfNeeded();
   }
 
-  function commitSkatChoice(seat, pickUp) {
+  function commitSkatChoice(seat, pickUp, meta) {
+    const reqId = (meta && meta.reqId) || nextReqId();
     if (playMode === 'p2p' && !p2pIsHost) {
-      transport.broadcast({ type: 'action', kind: 'skatChoice', seat, pickUp });
+      transport.sendTo(transport.hostPeerId, { type: 'action', kind: 'skatChoice', seat, pickUp, reqId, seq: p2pSyncedSeq, roundNo: p2pSyncedRound });
       return;
     }
-    pushUndoSnapshot();
-    SC.applySkatChoice(state, seat, pickUp);
+    const snap = SC.cloneState(state);
+    const r = SC.applyActionDetailed(state, { kind: 'skatChoice', seat, pickUp, reqId, expectedEpoch: meta?.expectedEpoch, seq: meta?.seq, roundNo: meta?.roundNo });
+    if (r.duplicate || r.ignored) return;
+    undoStack.push(snap); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
     selectedCards = [];
     hintedCards = [];
     if (playMode === 'p2p' && p2pIsHost) {
@@ -6104,14 +6260,17 @@ if (typeof module !== 'undefined' && module.exports) {
     scheduleAiIfNeeded();
   }
 
-  function commitDiscard(seat, cards2) {
+  function commitDiscard(seat, cards2, meta) {
+    const reqId = (meta && meta.reqId) || nextReqId();
     if (playMode === 'p2p' && !p2pIsHost) {
-      transport.broadcast({ type: 'action', kind: 'discard', seat, cards: cards2 });
+      transport.sendTo(transport.hostPeerId, { type: 'action', kind: 'discard', seat, cards: cards2, reqId, seq: p2pSyncedSeq, roundNo: p2pSyncedRound });
       return;
     }
     if (!Array.isArray(cards2) || cards2.length !== 2) { showToast(t('selectTwoCards')); return; }
-    pushUndoSnapshot();
-    SC.applyDiscard(state, seat, cards2);
+    const snap = SC.cloneState(state);
+    const r = SC.applyActionDetailed(state, { kind: 'discard', seat, cards: cards2, reqId, expectedEpoch: meta?.expectedEpoch, seq: meta?.seq, roundNo: meta?.roundNo });
+    if (r.duplicate || r.ignored) return;
+    undoStack.push(snap); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
     selectedCards = [];
     hintedCards = [];
     const vis = SC.visibleState(state, seat);
@@ -6128,13 +6287,16 @@ if (typeof module !== 'undefined' && module.exports) {
     scheduleAiIfNeeded();
   }
 
-  function commitDeclare(seat, contract) {
+  function commitDeclare(seat, contract, meta) {
+    const reqId = (meta && meta.reqId) || nextReqId();
     if (playMode === 'p2p' && !p2pIsHost) {
-      transport.broadcast({ type: 'action', kind: 'declare', seat, contract });
+      transport.sendTo(transport.hostPeerId, { type: 'action', kind: 'declare', seat, contract, reqId, seq: p2pSyncedSeq, roundNo: p2pSyncedRound });
       return;
     }
-    pushUndoSnapshot();
-    SC.applyDeclare(state, seat, contract);
+    const snap = SC.cloneState(state);
+    const r = SC.applyActionDetailed(state, { kind: 'declare', seat, contract, reqId, expectedEpoch: meta?.expectedEpoch, seq: meta?.seq, roundNo: meta?.roundNo });
+    if (r.duplicate || r.ignored) return;
+    undoStack.push(snap); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
     selectedCards = [];
     hintedCards = [];
     if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
@@ -6143,32 +6305,39 @@ if (typeof module !== 'undefined' && module.exports) {
     scheduleAiIfNeeded();
   }
 
-  function commitKontra(seat, action) {
+  function commitKontra(seat, action, meta) {
+    const reqId = (meta && meta.reqId) || nextReqId();
     if (playMode === 'p2p' && !p2pIsHost) {
-      transport.broadcast({ type: 'action', kind: 'kontra', seat, action });
+      transport.sendTo(transport.hostPeerId, { type: 'action', kind: 'kontra', seat, action, reqId, seq: p2pSyncedSeq, roundNo: p2pSyncedRound });
       return;
     }
-    pushUndoSnapshot();
-    SC.applyKontraAction(state, seat, action);
+    const snap = SC.cloneState(state);
+    const r = SC.applyActionDetailed(state, { kind: 'kontra', seat, action, reqId, expectedEpoch: meta?.expectedEpoch, seq: meta?.seq, roundNo: meta?.roundNo });
+    if (r.duplicate || r.ignored) return;
+    undoStack.push(snap); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
     if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
     updatePassCurtain();
     renderAll();
     scheduleAiIfNeeded();
   }
 
-  function commitPlay(seat, card) {
+  function commitPlay(seat, card, meta) {
+    const reqId = (meta && meta.reqId) || nextReqId();
     if (playMode === 'p2p' && !p2pIsHost) {
-      transport.broadcast({ type: 'action', kind: 'play', seat, card });
+      transport.sendTo(transport.hostPeerId, { type: 'action', kind: 'play', seat, card, reqId, seq: p2pSyncedSeq, roundNo: p2pSyncedRound });
       return;
     }
     const legal = SC.legalMoves(state, seat);
     if (!legal.includes(card)) { showToast(t('mustFollowSuit')); return; }
-    pushUndoSnapshot();
-    const res = SC.applyPlayCard(state, seat, card);
+    const snap = SC.cloneState(state);
+    const r = SC.applyActionDetailed(state, { kind: 'play', seat, card, reqId, expectedEpoch: meta?.expectedEpoch, seq: meta?.seq, roundNo: meta?.roundNo });
+    if (r.duplicate || r.ignored) return;
+    const res = r.meta;
+    undoStack.push(snap); if (undoStack.length > 80) undoStack.shift(); redoStack = [];
     if (seat === activeViewerSeat()) selectedCards = [];
     hintedCards = [];
 
-    if (res.trickCompleted && res.trick) {
+    if (res && res.trickCompleted && res.trick) {
       displayTrickOverride = res.trick;
       renderAll();
       if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
@@ -6207,28 +6376,39 @@ if (typeof module !== 'undefined' && module.exports) {
   function applyRemoteSync(msg) {
     if (!msg || !msg.state) return;
     const st = msg.state;
+    const nextRound = Number.isInteger(msg.roundNumber) ? msg.roundNumber : (Number.isInteger(st.roundNo) ? st.roundNo : roundNumber);
+    const nextSeq = Number.isInteger(st.seq) ? st.seq : 0;
+    if (nextRound < p2pSyncedRound || (nextRound === p2pSyncedRound && nextSeq < p2pSyncedSeq)) {
+      return; // Drop out-of-order / stale sync packet
+    }
+    p2pSyncedRound = nextRound;
+    p2pSyncedSeq = nextSeq;
     const safeHands = Array.isArray(st.hands) ? st.hands.map(h => (Array.isArray(h) ? h.slice() : [])) : [[], [], []];
     const safeCounts = Array.isArray(st.handCounts) ? st.handCounts.slice() : safeHands.map(h => h.length);
     state = Object.assign(SC.cloneState(state || SC.createGameState({ rules: msg.rules || prefs.rules })), st, {
       hands: safeHands,
       handCounts: safeCounts,
       skat: Array.isArray(st.skat) ? st.skat.slice() : [],
-      discardedSkat: Array.isArray(st.discardedSkat) ? st.discardedSkat.slice() : []
+      discardedSkat: Array.isArray(st.discardedSkat) ? st.discardedSkat.slice() : [],
+      seq: nextSeq,
+      roundNo: nextRound
     });
-    if (msg.assignedSeat != null) p2pMySeat = msg.assignedSeat;
-    if (msg.roundNumber) roundNumber = msg.roundNumber;
+    if (playMode === 'spectate') p2pMySeat = -1;
+    else if (Number.isInteger(msg.assignedSeat)) p2pMySeat = msg.assignedSeat;
+    roundNumber = nextRound;
     if (msg.proofText) { state.cryptoProofOk = true; state.cryptoVerifiedText = msg.proofText; }
     renderAll();
   }
 
   function setupTransport(opts) {
     if (!P2P) { showToast('P2P unavailable in offline HTML.'); return; }
-    if (transport) { transport.close(); transport = null; }
-    p2pPeerSeats.clear();
+    cleanup({ closeTransport: true });
     p2pIsHost = Boolean(opts.isHost);
     p2pRoomCode = opts.roomCode || P2P.genRoomCode();
     playMode = opts.role === 'spectator' ? 'spectate' : 'p2p';
     p2pMySeat = p2pIsHost ? 0 : -1;
+    p2pSyncedSeq = -1;
+    p2pSyncedRound = -1;
 
     transport = new P2P.PeerTransport({
       mode: opts.mode || $('p2pTransportSelect').value || 'webrtc',
@@ -6251,6 +6431,7 @@ if (typeof module !== 'undefined' && module.exports) {
           if (freeSeat != null) {
             p2pPeerSeats.set(peerId, freeSeat);
             seatKinds[freeSeat] = 'human';
+            if (state) SC.bumpControllerEpoch(state);
           }
         }
         broadcastStateSync();
@@ -6262,6 +6443,8 @@ if (typeof module !== 'undefined' && module.exports) {
         if (leftSeat != null) {
           p2pPeerSeats.delete(peerId);
           seatKinds[leftSeat] = 'ai';
+          if (state) SC.bumpControllerEpoch(state);
+          clearTimers();
           showToast(t('aiTookOver'));
           broadcastStateSync();
           scheduleAiIfNeeded();
@@ -6275,20 +6458,27 @@ if (typeof module !== 'undefined' && module.exports) {
           return;
         }
         if (msg.type === 'undo_request' && p2pIsHost) {
-          pendingUndoRequester = msg.fromSeat;
-          $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(msg.fromSeat) });
+          const allowedSeat = p2pPeerSeats.get(fromPeer);
+          if (!Number.isInteger(allowedSeat)) return;
+          pendingUndoRequester = allowedSeat;
+          $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatLabel(allowedSeat) });
           $('undoReqDialog').showModal();
           return;
         }
         if (msg.type === 'action' && p2pIsHost) {
           const allowedSeat = p2pPeerSeats.get(fromPeer);
-          if (allowedSeat !== msg.seat) return;
-          if (msg.kind === 'bid') commitBid(msg.seat, msg.action, msg.value);
-          else if (msg.kind === 'skatChoice') commitSkatChoice(msg.seat, msg.pickUp);
-          else if (msg.kind === 'discard') commitDiscard(msg.seat, msg.cards);
-          else if (msg.kind === 'declare') commitDeclare(msg.seat, msg.contract);
-          else if (msg.kind === 'kontra') commitKontra(msg.seat, msg.action);
-          else if (msg.kind === 'play') commitPlay(msg.seat, msg.card);
+          if (!Number.isInteger(allowedSeat) || allowedSeat !== msg.seat) return;
+          const meta = { reqId: msg.reqId, seq: msg.seq, roundNo: msg.roundNo };
+          try {
+            if (msg.kind === 'bid') commitBid(allowedSeat, msg.action, msg.value, meta);
+            else if (msg.kind === 'skatChoice') commitSkatChoice(allowedSeat, msg.pickUp, meta);
+            else if (msg.kind === 'discard') commitDiscard(allowedSeat, msg.cards, meta);
+            else if (msg.kind === 'declare') commitDeclare(allowedSeat, msg.contract, meta);
+            else if (msg.kind === 'kontra') commitKontra(allowedSeat, msg.action, meta);
+            else if (msg.kind === 'play') commitPlay(allowedSeat, msg.card, meta);
+          } catch {
+            broadcastStateSync();
+          }
         }
       }
     });
@@ -6345,11 +6535,14 @@ if (typeof module !== 'undefined' && module.exports) {
       }
     }
     if (spTag && state) {
-      if (state.contract && (state.contract.gameType === 'suit' || state.contract.gameType === 'grand') && state.declarer >= 0) {
+      const curHidden = $('passCurtain') && !$('passCurtain').hidden;
+      if (state.contract && (state.contract.gameType === 'suit' || state.contract.gameType === 'grand') && state.declarer >= 0 && !curHidden) {
         const viewer = activeViewerSeat();
         const isEnd = state.phase === 'roundEnd';
         if (isEnd || viewer === state.declarer) {
-          const full12 = state.initialDeal ? state.initialDeal.hands[state.declarer].concat(state.initialDeal.skat) : state.hands[state.declarer];
+          const full12 = state.initialDeal
+            ? state.initialDeal.hands[state.declarer].concat(state.initialDeal.skat)
+            : (state.hands[state.declarer] || []).concat(state.isHand ? state.skat : state.discardedSkat);
           const pv = SC.previewGameValue(full12, state.contract);
           const spLabel = pv.spitzen.kind === 'mit' ? t('spitzenMit', { n: pv.spitzen.count }) : t('spitzenOhne', { n: pv.spitzen.count });
           spTag.textContent = spLabel + ' · ×' + pv.mult + ' = ' + pv.value;
@@ -6408,7 +6601,8 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     const viewer = activeViewerSeat();
     const dSeat = state.declarer;
-    const skatKnown = (state.phase === 'roundEnd' || (viewer === dSeat && !state.isHand))
+    const curHidden = $('passCurtain') && !$('passCurtain').hidden;
+    const skatKnown = !curHidden && (state.phase === 'roundEnd' || (viewer === dSeat && !state.isHand))
       ? SC.sumPoints(state.isHand ? state.skat : state.discardedSkat) : 0;
     const dPts = dSeat >= 0 ? state.augensBySeat[dSeat] + skatKnown : 0;
     lbl.textContent = t('declarerProgress', { p: dPts });
@@ -6904,8 +7098,9 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!body || !pill) return;
     const viewer = activeViewerSeat();
     const allowed = evalAllowedForSeat(viewer);
+    const curHidden = $('passCurtain') && !$('passCurtain').hidden;
 
-    if (!evalEnabled || !state) {
+    if (!evalEnabled || !state || curHidden) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
@@ -7366,7 +7561,9 @@ if (typeof module !== 'undefined' && module.exports) {
       playMode = nextMode === 'p2p' ? 'p2p' : nextMode;
       $('modeDialog').close();
       if (playMode !== 'p2p') {
-        if (transport) { transport.close(); transport = null; }
+        cleanup({ closeTransport: true });
+        if (nextMode === 'solo') seatKinds = ['human', 'ai', 'ai'];
+        updateP2PLobbyUI();
         startNewRound();
       } else {
         renderAll();
@@ -7386,14 +7583,15 @@ if (typeof module !== 'undefined' && module.exports) {
       setupTransport({ isHost: false, roomCode: code, role: 'spectator' });
     };
     $('leaveToAiBtn').onclick = () => {
-      if (transport) { transport.leaveVoluntarily(); transport = null; }
+      if (transport) transport.leaveVoluntarily();
+      cleanup({ closeTransport: true });
       playMode = 'solo';
       seatKinds = ['human', 'ai', 'ai'];
       updateP2PLobbyUI();
       startNewRound();
     };
     $('disconnectBtn').onclick = () => {
-      if (transport) { transport.close(); transport = null; }
+      cleanup({ closeTransport: true });
       playMode = 'solo';
       seatKinds = ['human', 'ai', 'ai'];
       updateP2PLobbyUI();
@@ -7406,16 +7604,23 @@ if (typeof module !== 'undefined' && module.exports) {
     $('ioDownloadBtn').onclick = () => {
       try {
         const blob = new Blob([$('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.setAttribute('href', URL.createObjectURL(blob));
+        a.setAttribute('href', url);
         a.download = 'skat-record.txt';
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch { /* ignore */ }
     };
     $('ioImportBtn').onclick = () => {
       try {
         const restored = SC.parseRecord($('ioTextarea').value);
-        clearTimers();
+        cleanup({ closeTransport: true });
+        playMode = 'solo';
+        activePuzzle = null;
+        undoStack = [];
+        redoStack = [];
+        lastRoundCounted = restored.phase === 'roundEnd' || restored.phase === 'misdeal';
         state = restored;
         prefs.rules = SC.normalizeRules(restored.rules);
         selectedCards = [];
@@ -7454,11 +7659,14 @@ if (typeof module !== 'undefined' && module.exports) {
     // Global keyboard shortcuts
     document.addEventListener('keydown', e => {
       if (e.target && /^(?:INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'Escape') {
+        document.querySelectorAll('dialog[open]').forEach(d => d.close());
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === '?') {
         const d = $('helpDialog');
         if (d && !d.open) d.showModal();
-      } else if (e.key === 'Escape') {
-        document.querySelectorAll('dialog[open]').forEach(d => d.close());
       }
     });
   }

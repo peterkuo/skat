@@ -37,36 +37,84 @@
   function filterForSpectator(msg) {
     if (!msg || typeof msg !== 'object') return null;
     if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg)) return null;
+    // Built-in secret envelope blacklist independent of root.MentalPoker availability
+    if (msg.type === 'mp_card_key' && msg.scope !== 'public') return null;
     if (msg.type === 'private_hand' || msg.type === 'mp_hand_private' ||
         msg.type === 'mp_key_handover' || msg.type === 'mp_skat_key' ||
-        msg.type === 'skat_private' || msg.type === 'discard_private') {
+        msg.type === 'skat_private' || msg.type === 'discard_private' ||
+        msg.type === 'undo_request' || msg.type === 'action') {
       return null;
     }
     if (msg.type === 'state_sync' && msg.state) {
       const st = msg.state;
       const isRoundEnd = st.phase === 'roundEnd' || st.phase === 'misdeal';
-      const isOuvert = Boolean(st.contract && st.contract.isOuvert && Number.isInteger(st.declarer));
+      const isOuvert = Boolean(st.contract && st.contract.isOuvert && Number.isInteger(st.declarer) && st.declarer >= 0);
       const safeHands = [[], [], []];
       if (isRoundEnd && Array.isArray(st.hands)) {
         for (let s = 0; s < 3; s++) {
           safeHands[s] = Array.isArray(st.hands[s]) ? st.hands[s].slice() : [];
         }
-      } else if (isOuvert && Array.isArray(st.hands)) {
+      } else if (isOuvert && (st.phase === 'playing' || st.phase === 'kontra') && Array.isArray(st.hands)) {
         for (let s = 0; s < 3; s++) {
           safeHands[s] = (s === st.declarer && Array.isArray(st.hands[s])) ? st.hands[s].slice() : [];
         }
       }
-      const cloned = Object.assign({}, msg, {
-        state: Object.assign({}, st, {
-          hands: safeHands,
-          skat: isRoundEnd && Array.isArray(st.skat) ? st.skat.slice() : [],
-          discardedSkat: isRoundEnd && Array.isArray(st.discardedSkat) ? st.discardedSkat.slice() : [],
-          handCounts: Array.isArray(st.handCounts)
-            ? st.handCounts.slice()
-            : [0, 1, 2].map(s => (Array.isArray(st.hands) && Array.isArray(st.hands[s]) ? st.hands[s].length : 0))
-        })
-      });
-      return cloned;
+      // Strict whitelist copy so seed/initialDeal/originalSkat/actionLog/proof/processedReqIds never leak
+      const safeState = {
+        rules: st.rules ? Object.assign({}, st.rules) : undefined,
+        dealer: st.dealer,
+        vorhand: st.vorhand,
+        mittelhand: st.mittelhand,
+        hinterhand: st.hinterhand,
+        phase: st.phase,
+        puzzleId: st.puzzleId || null,
+        hands: safeHands,
+        handCounts: Array.isArray(st.handCounts)
+          ? st.handCounts.slice()
+          : [0, 1, 2].map(s => (Array.isArray(st.hands) && Array.isArray(st.hands[s]) ? st.hands[s].length : 0)),
+        skat: isRoundEnd && Array.isArray(st.skat) ? st.skat.slice() : [],
+        discardedSkat: isRoundEnd && Array.isArray(st.discardedSkat) ? st.discardedSkat.slice() : [],
+        skatPickedUp: Boolean(st.skatPickedUp),
+        bidding: st.bidding ? Object.assign({}, st.bidding, {
+          passed: Array.isArray(st.bidding.passed) ? st.bidding.passed.slice() : [false, false, false],
+          lastBidBy: Array.isArray(st.bidding.lastBidBy) ? st.bidding.lastBidBy.slice() : [0, 0, 0]
+        }) : undefined,
+        bidHistory: Array.isArray(st.bidHistory) ? st.bidHistory.map(b => Object.assign({}, b)) : [],
+        declarer: Number.isInteger(st.declarer) ? st.declarer : -1,
+        bidValue: st.bidValue || 0,
+        isHand: Boolean(st.isHand),
+        contract: st.contract ? Object.assign({}, st.contract) : null,
+        kontraLevel: st.kontraLevel || 0,
+        turn: Number.isInteger(st.turn) ? st.turn : -1,
+        leader: Number.isInteger(st.leader) ? st.leader : -1,
+        trickNumber: st.trickNumber || 0,
+        currentTrick: Array.isArray(st.currentTrick) ? st.currentTrick.map(t => ({ seat: t.seat, card: t.card })) : [],
+        playedTricks: Array.isArray(st.playedTricks) ? st.playedTricks.map(tr => ({
+          leader: tr.leader,
+          winner: tr.winner,
+          points: tr.points,
+          cards: Array.isArray(tr.cards) ? tr.cards.map(c => ({ seat: c.seat, card: c.card })) : []
+        })) : [],
+        augensBySeat: Array.isArray(st.augensBySeat) ? st.augensBySeat.slice() : [0, 0, 0],
+        tricksWonBySeat: Array.isArray(st.tricksWonBySeat) ? st.tricksWonBySeat.slice() : [0, 0, 0],
+        declarerPointsKnown: st.declarerPointsKnown || 0,
+        defendersPoints: st.defendersPoints || 0,
+        exposedVoids: Array.isArray(st.exposedVoids) ? st.exposedVoids.map(r => (Array.isArray(r) ? r.slice() : [])) : [[], [], []],
+        seq: Number.isInteger(st.seq) ? st.seq : 0,
+        controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+        roundNo: Number.isInteger(st.roundNo) ? st.roundNo : 1,
+        result: st.result ? Object.assign({}, st.result, {
+          seatDeltas: Array.isArray(st.result.seatDeltas) ? st.result.seatDeltas.slice() : [0, 0, 0],
+          augensBySeat: Array.isArray(st.result.augensBySeat) ? st.result.augensBySeat.slice() : [0, 0, 0]
+        }) : null
+      };
+      return {
+        type: 'state_sync',
+        roomCode: msg.roomCode,
+        roundNumber: msg.roundNumber,
+        proofText: msg.proofText || '',
+        state: safeState
+      };
     }
     return msg;
   }
@@ -192,6 +240,7 @@
       }
       this.ws = ws;
       ws.onopen = () => {
+        if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
         this.heartbeatTimer = setInterval(() => {
           if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'HEARTBEAT' }));
         }, 15000);
@@ -370,7 +419,7 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }

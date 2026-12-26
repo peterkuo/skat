@@ -79,3 +79,15 @@ node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).t
 - **正式網址 / Pages**：[https://peterkuo.github.io/skat/](https://peterkuo.github.io/skat/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `a410f504800fa1f736d32a9e0ac0993151b189b4`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## 七點式靜態審查與千局無頭壓測紀錄（2026-12-26）
+- **壓測結果**：新增 [tools/state-test.mjs](../tools/state-test.mjs)，以 `shared-invariants.mjs` 連跑 1,000 局（涵蓋 `official` / `ramsch` / `tournament` 預設、10% 重複 `reqId` 冪等、10% 舊 `seq` 亂序丟棄、5% 斷線重連 `controllerEpoch` 切換、每 5 步序列化往返與 `sanitizeStateForPlayer` / `filterForSpectator` 隔離斷言、32 張牌／120 Augen 守恆、每 100 局記憶體檢查）：`PASS: [skat] 1000 games, 0 errors`。
+- **局部修復項目（6 項）**：
+  1. `skat-core.js`：`applyDiscard` 改為先唯讀預檢兩張牌合法性再 `splice`（原子棄牌）。
+  2. `skat-core.js`：全入口改採 `Number.isInteger(seat)`、`applyBidAction` 阻擋 `boolean`/`null`/`''`/`NaN`/`Infinity`、`applyKontraAction` 加入白名單、`previewGameValue` 防禦空陣列。
+  3. `skat-core.js`：新增 `applyAction` / `applyActionDetailed` / `bumpControllerEpoch`（`seq`、`controllerEpoch`、`roundNo`、`processedReqIds` 上限 128、`actionLog` 上限 300），冪等／亂序／控制權檢查置於終局判斷之前，並匯出 `sanitizeStateForPlayer`。
+  4. `p2p-net.js`：`filterForSpectator` 改為白名單快照過濾並內建機密黑名單（不依賴 `root.MentalPoker`）；`heartbeatTimer` 重建前清理並於 `close()` 歸零。
+  5. `app.js`：新增集中式 `cleanup()`、`p2pSyncedSeq`/`p2pSyncedRound` 亂序丟棄、`onMessage` 驗權強制 `Number.isInteger(allowedSeat)` 與 `try/catch`、AI 排程綁定 `expectedEpoch`、Undo/Redo 遞增 `seq`/`controllerEpoch` 並同步、`ioImportBtn` 重置計數鎖與堆疊、`ioDownloadBtn` 釋放 `ObjectURL`。
+  6. `app.js`：`renderEval()`、`renderProgressBar()`、`spTag` 同步遵守 `#passCurtain` 防偷窺遮罩（並修正客端 `spTag` 補併 `skat`/`discardedSkat`）；全域 `keydown` 遇 `<dialog open>` 時阻擋 `?` 穿透。
+- **驗證全綠**：`node tools/state-test.mjs`（PASS 1000 games, 0 errors）、`node tools/offline.mjs`（OK）、`node --test tools/verify.mjs`（17/17 PASS）、`stability-lint.mjs`（0 error(s), 0 warn(s)）、`test-properties.mjs`（PASS）、`test-crypto-p2p.mjs`（PASS）。
+- `[KNOWN_BUGS_CANDIDATE]` 多張棄牌／選牌函式若邊驗證邊 `splice`，第二張非法時會留下半殘手牌 -> 異動陣列前必先對整組輸入完成唯讀預檢，確認全數合法才一次移除。

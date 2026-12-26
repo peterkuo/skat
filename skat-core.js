@@ -277,7 +277,9 @@
   }
 
   function previewGameValue(cards12, contract) {
-    if (!contract || contract.gameType === 'ramsch') return { base: 0, mult: 0, value: 0, spitzen: { kind: 'none', count: 0, baseMult: 1 } };
+    if (!contract || contract.gameType === 'ramsch' || !Array.isArray(cards12) || !cards12.length) {
+      return { base: 0, mult: 0, value: 0, spitzen: { kind: 'none', count: 0, baseMult: 1 } };
+    }
     if (contract.gameType === 'null') {
       const val = nullContractValue(contract);
       return { base: val, mult: 1, value: val, spitzen: { kind: 'none', count: 0, baseMult: 1 } };
@@ -399,7 +401,11 @@
         spitzen: Object.assign({}, st.result.spitzen)
       }) : null,
       cryptoProofOk: Boolean(st.cryptoProofOk),
-      cryptoVerifiedText: st.cryptoVerifiedText || ''
+      cryptoVerifiedText: st.cryptoVerifiedText || '',
+      seq: Number.isInteger(st.seq) ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+      roundNo: Number.isInteger(st.roundNo) ? st.roundNo : 1,
+      processedReqIds: Array.isArray(st.processedReqIds) ? st.processedReqIds.slice() : []
     };
   }
 
@@ -476,7 +482,11 @@
       actionLog: [],
       result: null,
       cryptoProofOk: false,
-      cryptoVerifiedText: ''
+      cryptoVerifiedText: '',
+      seq: Number.isInteger(o.seq) ? o.seq : 0,
+      controllerEpoch: Number.isInteger(o.controllerEpoch) ? o.controllerEpoch : 0,
+      roundNo: Number.isInteger(o.roundNo) ? o.roundNo : 1,
+      processedReqIds: []
     };
   }
 
@@ -533,6 +543,7 @@
 
   function applyBidAction(st, seat, action, value) {
     if (st.phase !== 'bidding') throw new Error('Not in bidding phase');
+    if (!Number.isInteger(seat) || seat < 0 || seat > 2) throw new Error('Invalid seat: ' + seat);
     const expectedSeat = currentTurnSeat(st);
     if (seat !== expectedSeat) throw new Error('Not seat ' + seat + ' turn to bid');
     const b = st.bidding;
@@ -607,8 +618,11 @@
 
     if (action === 'bid') {
       if (b.turn !== 'bidder') throw new Error('Responder must hold or pass');
+      if (typeof value === 'boolean' || value === null || value === '') {
+        throw new Error('Illegal bid value: ' + value);
+      }
       const v = Number(value);
-      if (!BID_VALUES.includes(v) || v < 18 || (b.currentBid > 0 && v <= b.currentBid)) {
+      if (!Number.isFinite(v) || !BID_VALUES.includes(v) || v < 18 || (b.currentBid > 0 && v <= b.currentBid)) {
         throw new Error('Illegal bid value: ' + value);
       }
       if (b.stage === 3 && v !== 18) throw new Error('Vorhand must bid exactly 18');
@@ -632,7 +646,7 @@
 
   function applySkatChoice(st, seat, pickUp) {
     if (st.phase !== 'skatChoice') throw new Error('Not in skatChoice phase');
-    if (seat !== st.declarer) throw new Error('Only declarer chooses Skat');
+    if (!Number.isInteger(seat) || seat !== st.declarer) throw new Error('Only declarer chooses Skat');
     st.actionLog.push({ type: 'skatChoice', seat, pickUp: Boolean(pickUp) });
     if (pickUp) {
       st.skatPickedUp = true;
@@ -651,14 +665,18 @@
 
   function applyDiscard(st, seat, cards2) {
     if (st.phase !== 'discard') throw new Error('Not in discard phase');
-    if (seat !== st.declarer) throw new Error('Only declarer discards');
+    if (!Number.isInteger(seat) || seat !== st.declarer) throw new Error('Only declarer discards');
     if (!Array.isArray(cards2) || cards2.length !== 2 || cards2[0] === cards2[1]) {
       throw new Error('Must discard exactly 2 distinct cards');
     }
+    // Pre-validate both cards exist before mutating hand (atomic discard)
     for (const c of cards2) {
-      const idx = st.hands[seat].indexOf(c);
-      if (idx === -1) throw new Error('Card not in declarer hand: ' + c);
-      st.hands[seat].splice(idx, 1);
+      if (!Number.isInteger(c) || st.hands[seat].indexOf(c) === -1) {
+        throw new Error('Card not in declarer hand: ' + c);
+      }
+    }
+    for (const c of cards2) {
+      st.hands[seat].splice(st.hands[seat].indexOf(c), 1);
     }
     st.handCounts[seat] = st.hands[seat].length;
     st.discardedSkat = cards2.slice();
@@ -669,7 +687,7 @@
 
   function applyDeclare(st, seat, rawContract) {
     if (st.phase !== 'declare') throw new Error('Not in declare phase');
-    if (seat !== st.declarer) throw new Error('Only declarer declares contract');
+    if (!Number.isInteger(seat) || seat !== st.declarer) throw new Error('Only declarer declares contract');
     const c = normalizeContract(rawContract, st.isHand);
     if (c.gameType === 'ramsch') throw new Error('Cannot declare Ramsch');
     st.contract = c;
@@ -700,9 +718,10 @@
 
   function applyKontraAction(st, seat, action) {
     if (st.phase !== 'kontra') throw new Error('Not in kontra phase');
-    if (seat !== st.turn) throw new Error('Not seat ' + seat + ' turn for Kontra/Re');
+    if (!Number.isInteger(seat) || seat !== st.turn) throw new Error('Not seat ' + seat + ' turn for Kontra/Re');
     if (st.kontraLevel === 0) {
       if (seat === st.declarer) throw new Error('Declarer cannot Kontra');
+      if (action !== 'kontra' && action !== 'pass') throw new Error('Illegal kontra action: ' + action);
       st.actionLog.push({ type: 'kontra', seat, action });
       if (action === 'kontra') {
         st.kontraLevel = 1;
@@ -724,6 +743,7 @@
     }
     if (st.kontraLevel === 1) {
       if (seat !== st.declarer) throw new Error('Only declarer may Re');
+      if (action !== 're' && action !== 'pass') throw new Error('Illegal re action: ' + action);
       st.actionLog.push({ type: 'kontra', seat, action });
       if (action === 're') st.kontraLevel = 2;
       st.phase = 'playing';
@@ -908,7 +928,7 @@
 
   function applyPlayCard(st, seat, card) {
     if (st.phase !== 'playing') throw new Error('Not in playing phase');
-    if (seat !== st.turn) throw new Error('Not seat ' + seat + ' turn');
+    if (!Number.isInteger(seat) || seat !== st.turn) throw new Error('Not seat ' + seat + ' turn');
     const legal = legalMoves(st, seat);
     if (!legal.includes(card)) throw new Error('Illegal card play: ' + PC.cardCode(card));
 
@@ -970,10 +990,76 @@
     return { trickCompleted: true, winner, trick: finished, roundEnded: false };
   }
 
+  const MAX_PROCESSED_REQ_IDS = 128;
+  const MAX_ACTION_LOG = 300;
+
+  function bumpControllerEpoch(st) {
+    if (!st) return st;
+    st.controllerEpoch = (Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0) + 1;
+    st.seq = (Number.isInteger(st.seq) ? st.seq : 0) + 1;
+    return st;
+  }
+
+  function applyActionDetailed(st, payload) {
+    if (!st || !payload || typeof payload !== 'object') {
+      throw new Error('Invalid action payload');
+    }
+    // Idempotency, out-of-order seq, roundNo, and controllerEpoch checks MUST run BEFORE roundEnd check.
+    const reqId = typeof payload.reqId === 'string' && payload.reqId.length > 0 ? payload.reqId : null;
+    if (reqId && Array.isArray(st.processedReqIds) && st.processedReqIds.includes(reqId)) {
+      return { state: st, duplicate: true, ignored: false, meta: null };
+    }
+    const curSeq = Number.isInteger(st.seq) ? st.seq : 0;
+    if (typeof payload.seq === 'number' && Number.isFinite(payload.seq) && payload.seq < curSeq) {
+      return { state: st, duplicate: false, ignored: true, meta: null };
+    }
+    const curRound = Number.isInteger(st.roundNo) ? st.roundNo : 1;
+    if (Number.isInteger(payload.roundNo) && payload.roundNo !== curRound) {
+      return { state: st, duplicate: false, ignored: true, meta: null };
+    }
+    const curEpoch = Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0;
+    if (typeof payload.expectedEpoch === 'number' && Number.isFinite(payload.expectedEpoch) && payload.expectedEpoch !== curEpoch) {
+      return { state: st, duplicate: false, ignored: true, meta: null };
+    }
+
+    if (st.phase === 'roundEnd' || st.phase === 'misdeal') {
+      throw new Error('Round already ended');
+    }
+    const seat = payload.seat;
+    if (!Number.isInteger(seat) || seat < 0 || seat > 2) {
+      throw new Error('Invalid seat: ' + seat);
+    }
+
+    const kind = payload.kind || payload.type;
+    let meta = null;
+    if (kind === 'bid') applyBidAction(st, seat, payload.action, payload.value);
+    else if (kind === 'skatChoice') applySkatChoice(st, seat, payload.pickUp);
+    else if (kind === 'discard') applyDiscard(st, seat, payload.cards);
+    else if (kind === 'declare') applyDeclare(st, seat, payload.contract);
+    else if (kind === 'kontra') applyKontraAction(st, seat, payload.action);
+    else if (kind === 'play') meta = applyPlayCard(st, seat, payload.card);
+    else throw new Error('Unknown action kind: ' + kind);
+
+    if (reqId) {
+      if (!Array.isArray(st.processedReqIds)) st.processedReqIds = [];
+      st.processedReqIds.push(reqId);
+      if (st.processedReqIds.length > MAX_PROCESSED_REQ_IDS) st.processedReqIds.shift();
+    }
+    if (Array.isArray(st.actionLog) && st.actionLog.length > MAX_ACTION_LOG) {
+      st.actionLog.splice(0, st.actionLog.length - MAX_ACTION_LOG);
+    }
+    st.seq = curSeq + 1;
+    return { state: st, duplicate: false, ignored: false, meta };
+  }
+
+  function applyAction(st, payload) {
+    return applyActionDetailed(st, payload).state;
+  }
+
   function visibleState(st, viewerSeat) {
     const isEnd = st.phase === 'roundEnd' || st.phase === 'misdeal';
     const isOuvert = Boolean(st.contract && st.contract.isOuvert && st.declarer >= 0);
-    const isSpec = viewerSeat == null || viewerSeat < 0 || viewerSeat > 2;
+    const isSpec = !Number.isInteger(viewerSeat) || viewerSeat < 0 || viewerSeat > 2;
     const hands = [0, 1, 2].map(s => {
       if (isEnd) return Array.isArray(st.hands[s]) ? st.hands[s].slice() : [];
       if (!isSpec && s === viewerSeat) return Array.isArray(st.hands[s]) ? st.hands[s].slice() : [];
@@ -1038,6 +1124,9 @@
       declarerPointsKnown: declarerTrickPts + knownSkatPts,
       defendersPoints: defendersPts,
       exposedVoids: st.exposedVoids.map(r => r.slice()),
+      seq: Number.isInteger(st.seq) ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+      roundNo: Number.isInteger(st.roundNo) ? st.roundNo : 1,
       result: st.result ? Object.assign({}, st.result, { seatDeltas: st.result.seatDeltas.slice(), augensBySeat: st.result.augensBySeat.slice() }) : null
     };
   }
@@ -1103,6 +1192,9 @@
     }
     if (!obj || obj.format !== 'SKAT-RECORD' || obj.version !== 1) {
       throw new Error('Unsupported record payload');
+    }
+    if (!obj.deal || !Array.isArray(obj.deal.hands) || obj.deal.hands.length !== 3 || !Array.isArray(obj.deal.skat) || obj.deal.skat.length !== 2) {
+      throw new Error('Invalid deal layout');
     }
     const hands = obj.deal.hands.map(h => h.map(c => {
       const id = PC.parseCard(c);
@@ -1472,7 +1564,11 @@
     legalMoves,
     computeRoundScore,
     applyPlayCard,
+    bumpControllerEpoch,
+    applyActionDetailed,
+    applyAction,
     visibleState,
+    sanitizeStateForPlayer: visibleState,
     unseenCards,
     remainingAugens,
     serializeRecord,
