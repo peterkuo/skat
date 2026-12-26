@@ -161,7 +161,16 @@
     }
     return s;
   };
-  const seatLabel = s => t('seatName' + s);
+  const rawSeatLabel = s => t('seatName' + s);
+  const seatLabel = s => {
+    const base = rawSeatLabel(s);
+    const viewer = activeViewerSeat();
+    const curHidden = $('passCurtain') && !$('passCurtain').hidden;
+    if (viewer >= 0 && s === viewer && (playMode !== 'local' || !curHidden)) {
+      return t('seatYou', { seat: base });
+    }
+    return base;
+  };
   const fmtPts = n => (n > 0 ? '+' + n : String(SC.normZero(n)));
 
   function showToast(msg) {
@@ -525,7 +534,7 @@
     const turnS = SC.currentTurnSeat(state);
     if (humanSeats().length >= 2 && turnS >= 0 && seatKinds[turnS] === 'human' && curtainRevealedForSeat !== turnS) {
       pendingPassSeat = turnS;
-      $('curtainTitle').textContent = t('curtainTitle', { name: seatLabel(turnS) });
+      $('curtainTitle').textContent = t('curtainTitle', { name: rawSeatLabel(turnS) });
       $('curtainDesc').textContent = t('curtainDesc');
       el.hidden = false;
     } else {
@@ -1483,6 +1492,7 @@
     if (!evalEnabled || !state || curHidden) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       if (mBar) mBar.hidden = true;
       return;
@@ -1490,12 +1500,14 @@
     if (!allowed) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
       body.innerHTML = '<p class="eval-empty">' + t('evalDisabledMulti') + '</p>';
       if (mBar) mBar.hidden = true;
       return;
     }
     pill.textContent = t('evalOn');
     pill.classList.add('on');
+    pill.setAttribute('aria-pressed', 'true');
     const vis = SC.visibleState(state, viewer);
     const ev = AI.evaluatePosition(vis, viewer, prefs.aiLevel);
     body.replaceChildren();
@@ -1673,7 +1685,7 @@
       const row = document.createElement('div');
       row.className = 'seat-cfg-row';
       const lbl = document.createElement('span');
-      lbl.textContent = seatLabel(s);
+      lbl.textContent = playMode === 'local' ? rawSeatLabel(s) : seatLabel(s);
       const selKind = document.createElement('select');
       selKind.className = 'ctrl-select';
       selKind.dataset.seatKind = String(s);
@@ -1880,6 +1892,7 @@
       else startNewRound();
     };
     $('resultReplayBtn').onclick = () => { resultHiddenForReview = true; renderResultOverlay(); renderActionButtons(); };
+    if ($('resultCloseBtn')) $('resultCloseBtn').onclick = () => { resultHiddenForReview = true; renderResultOverlay(); renderActionButtons(); };
 
     // Toolbar & Mobile quick strip
     $('undoBtn').onclick = requestUndo;
@@ -1890,10 +1903,12 @@
       renderEval();
       renderActionButtons();
       renderActionPanels();
+      if (evalEnabled && !evalAllowedForSeat(activeViewerSeat())) showToast(t('evalDisabledMulti'));
       if (evalEnabled) switchTab('eval');
     };
     $('evalToggleBtn').onclick = toggleEval;
     $('mqEvalBtn').onclick = toggleEval;
+    if ($('evalStatusTag')) $('evalStatusTag').onclick = toggleEval;
     const startFresh = () => {
       const inProgress = Boolean(state && state.phase !== 'roundEnd' && state.phase !== 'misdeal' && state.actionLog.length > 0);
       if (inProgress && !newRoundArmTimer) {

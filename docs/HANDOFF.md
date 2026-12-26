@@ -98,3 +98,11 @@ node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).t
   2. **Reizen 叫牌與宣告／提示修正**：移除叫牌選單 `.slice(0, 14)` 截斷，且 `#bidValueSelect` 僅列出嚴格大於 `legal.minBid` 的跳叫值（消除與 `Bid 18` 重複）；`#declarePanel` 切換 `Ouvert`/`Schwarz`/`Schneider` 同步回寫 `declareDraft`；`#hintBtn` 於 `bidding`/`skatChoice`/`declare`/`kontra` 皆回傳本地化建議且不再被 `hintApplied` 覆蓋。
   3. **P2P 雙向悔棋／等待開局與 SRA 敘述誠實化**：補齊房主↔遠端雙向 `undo_request`／`undo_response` 同意流程與同步；房主建房後改為等待入座（顯示 `X/3 真人已入座` 與 `立即開局` 按鈕，滿 3 人自動開局，客端連線自動關閉對話框）；將傳輸選單折疊至進階設定 `<details>`；將 `#cryptoBadge`、`locales.js`、`index.html`、`README.md` 誠實對齊為「主機端 257-bit SRA 洗牌與局後驗證」。
 - **驗證全綠**：`node --test tools/verify.mjs`（17/17 PASS）、`node tools/test-crypto-p2p.mjs`（PASS）、`node tools/state-test.mjs`（1000 games, 0 errors）、`node tools/test-e2e-edge.mjs`（PASS, 0px mobile overflow, 0 errors）、`stability-lint.mjs skat`（0 error(s), 0 warn(s)）、`stability-smoke.mjs skat`（5/5 gates）。
+
+## 撲克版面與互動規範對齊紀錄（2026-12-27，維持 `v002`）
+- 依最新修訂之 `POKER-GAME-SPEC.md` 完成 5 項規範對齊並重建 `offline.html`：
+  1. **桌機 `>= 960px` 左側 100% 全滿屏大牌桌**：以 CSS Grid ＋ `.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方（零重複 id、不影響手機頂列），並於桌機媒體查詢中以 `clamp()` 自適應放大手牌、吃墩區、明牌條與對手牌背尺寸，保持 `1280×800` 與 `de`/`ar`/`zh-TW` 全數 `0px` 水平溢出。
+  2. **明確標示玩家方位與家別（18 語系）**：於 `locales.js` 補齊全部 18 語系之 `seatName0/1/2` 與 `seatYou`（如 `南家（你）`、`South (You)`、`Süd (Du)`）；`app.js` 區分 `rawSeatLabel`（防偷窺遮罩與多人同機設定）與 `seatLabel`（牌桌座位、計分板、斷門表、叫牌與出牌紀錄、結算明細一致標示玩家自身方位）。
+  3. **Pointer-Events 隔離與 Hit-Test**：`.ta-slot` 與 `.card-btn svg.pcard-svg` 設為 `pointer-events: none`、`.card-btn` 設為 `pointer-events: auto`，並於 `tools/test-e2e-edge.mjs` 加入手牌 `document.elementFromPoint` 命中驗證。
+  4. **消除偽按鈕與補齊結算關閉鍵**：將 `#evalStatusTag` 由 `<span>` 改為真正可點擊切換的 `<button type="button">`（同步 `aria-pressed` 與評估面板開關，手機達 `44px` 觸控高度）；於 `#roundResult` 結算彈窗右上角補齊 `#resultCloseBtn`（`×`，支援 RTL，關閉後主按鈕切換為「查看結算」）。
+  5. **E2E 與靜態驗證全綠**：`node tools/offline.mjs`、`node --test tools/verify.mjs`（17/17 PASS）、`stability-lint.mjs skat`（0 error(s), 0 warn(s)）、`node tools/test-e2e-edge.mjs`（PASS：驗證桌機左側頂底對齊、牌面放大、手牌 Hit-Test、`South (You)`／`南家（你）`／`Süd (Du)`、`#evalStatusTag` 雙向切換、`p7-null-attack` 實戰終局 `#resultCloseBtn` 關閉與手機 `390×844` 四分頁 `0px` 溢出、0 console/page errors）。

@@ -106,35 +106,92 @@ async function run() {
   await ws.send('Page.enable');
   await ws.send('Runtime.enable');
 
-  // 3. Desktop 1280x800 check
+  // 3. Desktop 1280x800 check (pin ?lang=en so assertions are OS-locale deterministic)
   await ws.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await ws.send('Page.navigate', { url: baseUrl });
+  await ws.send('Page.navigate', { url: `${baseUrl}?lang=en` });
   await sleep(600);
-  const desk = await ev(ws, `({
-    title: document.title,
-    overflowX: document.documentElement.scrollWidth - window.innerWidth,
-    hasVersion: document.getElementById('version')?.textContent || '',
-    feedbackHref: document.getElementById('feedbackLink')?.getAttribute('href') || '',
-    handCount: document.querySelectorAll('#playerHand .card-btn').length,
-    jackPins: document.querySelectorAll('#jackPinRow .dm-cell').length,
-    matrixCells: document.querySelectorAll('#deckMatrix .dm-cell').length,
-    tabCols: document.querySelectorAll('.side-tab-btn').length
-  })`);
+  const desk = await ev(ws, `(() => {
+    const tbl = document.querySelector('.pane-table').getBoundingClientRect();
+    const top = document.querySelector('.topbar').getBoundingClientRect();
+    const card = document.querySelector('#playerHand .card-btn')?.getBoundingClientRect();
+    const handHit = [...document.querySelectorAll('#playerHand .card-btn')].every((btn, i, arr) => {
+      const r = btn.getBoundingClientRect();
+      const x = r.left + Math.min(10, r.width * 0.25);
+      const y = r.top + r.height * 0.5;
+      const el = document.elementFromPoint(x, y);
+      return el && el.closest('.card-btn') !== null && (i === arr.length - 1 || el.closest('.card-btn') === btn);
+    });
+    return {
+      title: document.title,
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      hasVersion: document.getElementById('version')?.textContent || '',
+      feedbackHref: document.getElementById('feedbackLink')?.getAttribute('href') || '',
+      handCount: document.querySelectorAll('#playerHand .card-btn').length,
+      jackPins: document.querySelectorAll('#jackPinRow .dm-cell').length,
+      matrixCells: document.querySelectorAll('#deckMatrix .dm-cell').length,
+      tabCols: document.querySelectorAll('.side-tab-btn').length,
+      seat0Name: document.getElementById('seat0Name')?.textContent || '',
+      seat1Name: document.getElementById('seat1Name')?.textContent || '',
+      seat2Name: document.getElementById('seat2Name')?.textContent || '',
+      scoreboardText: document.getElementById('scoreboardGrid')?.textContent || '',
+      voidText: document.getElementById('voidMatrix')?.textContent || '',
+      tblTop: Math.round(tbl.top),
+      tblBottom: Math.round(tbl.bottom),
+      tblLeft: Math.round(tbl.left),
+      topTop: Math.round(top.top),
+      topLeft: Math.round(top.left),
+      topWidth: Math.round(top.width),
+      cardW: card ? Math.round(card.width) : 0,
+      handHit,
+      innerH: window.innerHeight
+    };
+  })()`);
   assert.equal(desk.overflowX, 0, `Desktop overflowX=${desk.overflowX}`);
   assert.match(desk.hasVersion, /^v\d{3} by TaiOne$/);
   assert.match(desk.feedbackHref, /webApps\/feedback\/\?app=skat/);
   assert.equal(desk.handCount, 10, 'Initial Skat hand must render 10 cards');
   assert.equal(desk.jackPins, 4, 'Top-pinned 4 Jacks must be visible');
   assert.equal(desk.matrixCells, 32, '4x8 tracker matrix must have 32 cells');
+  assert.ok(Math.abs(desk.tblTop - desk.topTop) <= 4, `Desktop left table must align top with right topbar (tblTop=${desk.tblTop}, topTop=${desk.topTop})`);
+  assert.ok(desk.tblBottom >= desk.innerH - 24, `Desktop left table must reach near bottom (tblBottom=${desk.tblBottom}, innerH=${desk.innerH})`);
+  assert.ok(desk.tblLeft < desk.topLeft, `Desktop topbar must be tucked in right column (tblLeft=${desk.tblLeft}, topLeft=${desk.topLeft})`);
+  assert.ok(desk.topWidth <= 352, `Desktop right topbar width must stay compact (topWidth=${desk.topWidth})`);
+  assert.ok(desk.cardW >= 78, `Desktop hand cards must scale generously (cardW=${desk.cardW})`);
+  assert.equal(desk.handHit, true, 'All visible hand card edges must pass elementFromPoint hit-test');
+  assert.equal(desk.seat0Name, 'South (You)', `seat0Name should identify player compass: ${desk.seat0Name}`);
+  assert.equal(desk.seat1Name, 'West');
+  assert.equal(desk.seat2Name, 'East');
+  assert.ok(desk.scoreboardText.includes('South (You)'), 'Scoreboard must include South (You)');
+  assert.ok(desk.voidText.includes('South (You)'), 'Void tracker must include South (You)');
 
-  // 4. Button Liveness Audit: Eval, Sort, Share QR <svg>, Mode (Solo -> Pass&Play auto-fill!), Puzzles, Record IO, Help
+  // 4. Button Liveness Audit: Eval (both toolbar AND status pill button!), Sort, Share QR <svg>, Mode (Solo -> Pass&Play auto-fill!), Puzzles, Record IO, Help
   const evalCheck = await ev(ws, `(() => {
+    const pill = document.getElementById('evalStatusTag');
+    const pillTag = pill.tagName;
     document.getElementById('evalToggleBtn').click();
-    const pressed = document.getElementById('evalToggleBtn').getAttribute('aria-pressed');
+    const pressed1 = document.getElementById('evalToggleBtn').getAttribute('aria-pressed');
+    const pillPressed1 = pill.getAttribute('aria-pressed');
+    const pillText1 = pill.textContent;
     const txt = document.getElementById('evalBody').textContent;
-    return { pressed, len: txt.length, sideTab: document.getElementById('paneSide').dataset.sideTab };
+    const sideTab = document.getElementById('paneSide').dataset.sideTab;
+    // Toggle OFF via the status pill button itself!
+    pill.click();
+    const pressed2 = document.getElementById('evalToggleBtn').getAttribute('aria-pressed');
+    const pillPressed2 = pill.getAttribute('aria-pressed');
+    const pillText2 = pill.textContent;
+    // Toggle ON again via the status pill button itself!
+    pill.click();
+    const pressed3 = document.getElementById('evalToggleBtn').getAttribute('aria-pressed');
+    return { pillTag, pressed1, pillPressed1, pillText1, pressed2, pillPressed2, pillText2, pressed3, len: txt.length, sideTab };
   })()`);
-  assert.equal(evalCheck.pressed, 'true');
+  assert.equal(evalCheck.pillTag, 'BUTTON', '#evalStatusTag must be a real <button>, not a <span> false affordance');
+  assert.equal(evalCheck.pressed1, 'true');
+  assert.equal(evalCheck.pillPressed1, 'true');
+  assert.equal(evalCheck.pillText1, 'On');
+  assert.equal(evalCheck.pressed2, 'false');
+  assert.equal(evalCheck.pillPressed2, 'false');
+  assert.equal(evalCheck.pillText2, 'Off');
+  assert.equal(evalCheck.pressed3, 'true');
   assert.ok(evalCheck.len > 15);
 
   const shareCheck = await ev(ws, `(() => {
@@ -170,11 +227,35 @@ async function run() {
   const pzCheck = await ev(ws, `(() => {
     document.getElementById('puzzleBtn').click();
     const items = document.querySelectorAll('#puzzleList .puzzle-item').length;
-    document.querySelector('#puzzleList .puzzle-item button').click();
+    const btns = document.querySelectorAll('#puzzleList .puzzle-item button');
+    btns[6].click(); // Load p7-null-attack (only 2 tricks left!)
     return { items, bannerVisible: !document.getElementById('puzzleBanner').hidden };
   })()`);
   assert.equal(pzCheck.items, 10, 'Must expose all 10 classic puzzles');
   assert.equal(pzCheck.bannerVisible, true);
+
+  // Play 2 tricks to reach #roundResult via real gameplay and test #resultCloseBtn (×)
+  for (let t = 0; t < 2; t++) {
+    await ev(ws, `(() => {
+      const legal = [...document.querySelectorAll('#playerHand .card-btn')].find(b => !b.classList.contains('illegal'));
+      if (legal) { legal.click(); legal.click(); }
+    })()`);
+    await sleep(t === 0 ? 1900 : 1900);
+  }
+  const resultCheck = await ev(ws, `(() => {
+    const ov = document.getElementById('roundResult');
+    const shownBefore = ov && !ov.hidden;
+    const closeBtn = document.getElementById('resultCloseBtn');
+    const closeExists = Boolean(closeBtn);
+    if (closeBtn) closeBtn.click();
+    const hiddenAfter = ov ? ov.hidden : false;
+    const actText = document.getElementById('actionBtn')?.textContent || '';
+    return { shownBefore, closeExists, hiddenAfter, actText };
+  })()`);
+  assert.equal(resultCheck.shownBefore, true, 'End-of-round overlay must open after finishing p7-null-attack');
+  assert.equal(resultCheck.closeExists, true, '#resultCloseBtn (×) must exist in result modal');
+  assert.equal(resultCheck.hiddenAfter, true, 'Clicking #resultCloseBtn must hide #roundResult');
+  assert.equal(resultCheck.actText, 'Result', 'Action button must switch to Result so user can reopen summary');
 
   // 5. Extreme locales check: de (longest strings) and ar (RTL)
   for (const loc of ['de', 'ar', 'zh-TW']) {
@@ -183,11 +264,14 @@ async function run() {
     const lc = await ev(ws, `({
       lang: document.documentElement.lang,
       dir: document.documentElement.dir,
-      overflowX: document.documentElement.scrollWidth - window.innerWidth
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      seat0: document.getElementById('seat0Name')?.textContent || ''
     })`);
     assert.equal(lc.lang, loc);
     assert.equal(lc.dir, loc === 'ar' ? 'rtl' : 'ltr');
     assert.equal(lc.overflowX, 0, `Desktop overflowX for ${loc} = ${lc.overflowX}`);
+    if (loc === 'zh-TW') assert.equal(lc.seat0, '南家（你）', `zh-TW seat0 should be 南家（你）, got ${lc.seat0}`);
+    if (loc === 'de') assert.equal(lc.seat0, 'Süd (Du)', `de seat0 should be Süd (Du), got ${lc.seat0}`);
   }
 
   // 6. Mobile 390x844 full-viewport 4-tab check

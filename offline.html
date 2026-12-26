@@ -251,7 +251,7 @@ html[data-felt="linen"] .seat-tag.def { color: #164f6d; background: rgba(79, 142
   border-radius: 18px; border: 1px dashed var(--felt-border);
   background: rgba(0, 0, 0, 0.09);
 }
-.ta-slot { position: absolute; width: 58px; height: 82px; display: flex; align-items: center; justify-content: center; }
+.ta-slot { position: absolute; width: 58px; height: 82px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .ta-left { top: 8px; left: 26px; }
 .ta-right { top: 8px; right: 26px; }
 .ta-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -346,10 +346,10 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
 .card-btn {
   position: relative; appearance: none; border: 0; background: transparent; padding: 0;
   width: 68px; height: 96px; flex: 0 0 68px; margin-left: -14px;
-  cursor: pointer; transition: transform 0.13s ease, filter 0.13s ease;
+  cursor: pointer; pointer-events: auto; transition: transform 0.13s ease, filter 0.13s ease;
 }
 .card-btn:first-child { margin-left: 0; }
-.card-btn svg.pcard-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28)); }
+.card-btn svg.pcard-svg { width: 100%; height: 100%; display: block; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28)); }
 .card-btn:hover:not(:disabled) { transform: translateY(-6px); z-index: 5; }
 .card-btn.selected { transform: translateY(-13px); z-index: 6; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.44)); }
 .card-btn.hinted svg.pcard-svg { filter: drop-shadow(0 0 8px rgba(106, 212, 155, 0.98)); }
@@ -388,11 +388,17 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
   background: rgba(15, 24, 20, 0.78); padding: 12px; border-radius: 14px;
 }
 .result-card {
+  position: relative;
   width: min(520px, 100%); max-height: 94%; overflow-y: auto;
   background: var(--surface); color: var(--ink); border-radius: 14px;
   border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 8px;
 }
-.result-title { margin: 0; font-size: 1.15rem; text-align: center; }
+.result-close-btn {
+  position: absolute; top: 8px; right: 8px;
+  width: 34px; height: 34px; min-width: 34px; min-height: 34px; font-size: 1.05rem;
+}
+[dir="rtl"] .result-close-btn { right: auto; left: 8px; }
+.result-title { margin: 0; font-size: 1.15rem; text-align: center; padding: 0 36px; }
 .result-sub { margin: 0; font-size: 0.84rem; color: var(--muted); text-align: center; }
 .result-crypto { font-size: 0.76rem; padding: 5px 8px; border-radius: 8px; background: #e6f4ec; color: #1d5736; text-align: center; font-weight: 700; }
 .result-breakdown { font-size: 0.81rem; background: var(--bg); padding: 8px; border-radius: 9px; text-align: center; font-weight: 700; }
@@ -506,8 +512,13 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
 .move-log li:nth-child(odd) { background: var(--bg); }
 
 /* Eval Panel */
-.status-pill { font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.status-pill.on { background: #d6efe0; color: #1d5736; }
+.status-pill {
+  font-size: 0.7rem; font-weight: 700; padding: 3px 10px; min-height: 28px;
+  border-radius: 999px; background: var(--surface-2); color: var(--muted);
+  border: 1px solid var(--line); cursor: pointer; white-space: nowrap;
+}
+.status-pill:hover { border-color: var(--accent); filter: brightness(0.97); }
+.status-pill.on { background: #d6efe0; color: #1d5736; border-color: #8bc4a3; }
 .eval-body { display: flex; flex-direction: column; gap: 5px; font-size: 0.77rem; }
 .eval-empty { margin: 0; color: var(--muted); font-size: 0.77rem; line-height: 1.45; }
 .eval-summary-box { padding: 7px 9px; border-radius: 9px; background: #e8f3ec; border: 1px solid #b4d8c2; font-weight: 700; color: #1e4b32; }
@@ -607,6 +618,76 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
   margin: 0; pointer-events: none;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row { flex-wrap: wrap; row-gap: 2px; }
+  .top-controls { width: 100%; justify-content: space-between; }
+  .lang-select { flex: 1 1 auto; min-width: 96px; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .side-toolbar { display: flex; flex-wrap: wrap; gap: 4px; }
+  .undo-group { flex: 1 1 auto; display: inline-flex; justify-content: space-between; min-width: 0; }
+  .undo-group .tool-btn { flex: 1 1 auto; min-width: 0; }
+  .side-toolbar > .tool-btn { flex: 1 1 auto; min-width: 0; padding: 0 7px; }
+
+  .table-felt { padding: 10px 14px 12px; gap: 6px; }
+  .trick-arena {
+    width: clamp(236px, min(28vw, 40vh), 440px);
+    height: clamp(164px, min(21vw, 31vh), 300px);
+  }
+  .ta-slot {
+    width: clamp(60px, min(7.2vw, 10.2vh), 106px);
+    aspect-ratio: 70 / 100;
+    height: auto;
+  }
+  .ta-left { top: 6px; left: 8%; }
+  .ta-right { top: 6px; right: 8%; }
+  .ta-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .ouvert-cards svg.pcard-svg {
+    width: clamp(34px, 3.3vw, 48px);
+    aspect-ratio: 70 / 100;
+    height: auto;
+  }
+  .pcard-mini-back {
+    width: clamp(14px, 1.3vw, 20px);
+    height: clamp(20px, 1.85vw, 28px);
+    margin-left: -6px;
+  }
+  .player-hand {
+    min-height: calc(clamp(68px, min(6.4vw, 11.2vh), 112px) * 1.43 + 22px);
+    padding: 14px 8px 8px;
+  }
+  .card-btn {
+    width: clamp(68px, min(6.4vw, 11.2vh), 112px);
+    aspect-ratio: 70 / 100;
+    height: auto;
+    flex: 0 0 auto;
+    margin-left: clamp(-14px, -0.45vw, -4px);
+  }
+  .card-btn:first-child { margin-left: 0; }
+}
+
 /* Mobile Portrait & Narrow Viewports (<= 959px) — 4 lightweight tabs, >=44px tap targets, 0px horizontal overflow */
 @media (max-width: 959px) {
   .topbar { padding: 3px 6px 4px; gap: 4px; flex-wrap: nowrap; }
@@ -639,7 +720,10 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
   .table-felt { padding: 4px 6px 5px; border-radius: 12px; gap: 2px; }
   .table-meta-bar { font-size: 0.64rem; gap: 3px; }
   .rule-tag, .round-tag, .contract-tag, .spitzen-tag, .crypto-badge, .host-ai-badge { padding: 1px 5px; }
-  .seat-name { max-width: 48px; font-size: 0.67rem; }
+  .seat-name { max-width: 58px; font-size: 0.67rem; }
+  .self-meta .seat-name { max-width: none; }
+  .status-pill { min-height: var(--tap-min); padding: 4px 14px; font-size: 0.78rem; }
+  .result-close-btn { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min); }
   .seat-role { display: none; }
   .seat-chip { padding: 2px 5px; gap: 3px; font-size: 0.65rem; }
   .pcard-mini-back { width: 10px; height: 15px; margin-left: -4px; }
@@ -899,6 +983,7 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
           <!-- End-of-Round Showdown Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -988,7 +1073,7 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect safe Reizen limit, Spitzen multiplier, optimal 2-card discard, and endgame scores.</p>
@@ -1289,6 +1374,7 @@ const _baseEn = {
   "seatName0": "South",
   "seatName1": "West",
   "seatName2": "East",
+  "seatYou": "{seat} (You)",
   "roleHuman": "Human",
   "roleAI": "AI",
   "roleSpec": "Spec",
@@ -1524,6 +1610,7 @@ const _overrides = {
     "seatName0": "南家",
     "seatName1": "西家",
     "seatName2": "東家",
+    "seatYou": "{seat}（你）",
     "roleHuman": "真人",
     "roleAI": "電腦",
     "roleSpec": "觀戰",
@@ -1756,6 +1843,7 @@ const _overrides = {
     "seatName0": "南家",
     "seatName1": "西家",
     "seatName2": "东家",
+    "seatYou": "{seat}（你）",
     "roleHuman": "真人",
     "roleAI": "电脑",
     "roleSpec": "观战",
@@ -1881,21 +1969,21 @@ const _overrides = {
     "helpCrypto": "联机采用**主机端 257-bit SRA 洗牌（deckSize: 32）**，按座位隔离同步各自手牌视野，并于局后进行密钥验证。",
     "helpLeisure": "纯休闲免费娱乐，仅使用虚拟计分，无真实金钱赌博。"
   },
-  "ja": { "name": "日本語", "appTitle": "スカート", "help": "ヘルプ", "close": "閉じる", "language": "言語", "auto": "自動検出", "download": "オフライン HTML を保存", "checkUpdate": "更新を確認してインストール", "updates": "更新するには「更新を確認してインストール」を選択してください。", "downloadHelp": "現在の版をオフライン HTML として保存します。", "fixedVersion": "この HTML ファイルはオンラインでも自動更新されません。", "moreApps": "TaiOne の他のアプリを見る ↗", "feedbackLink": "不具合報告・要望", "play": "出す", "undo": "↶ 待った", "forward": "↷ 進む", "evalBtn": "◎ 評価", "newRound": "↺ 新局", "modeMenu": "☰ モード", "share": "共有", "tabTable": "卓", "tabTracker": "記録表", "tabRecord": "棋譜", "tabEval": "評価", "scoreboard": "累計スコア", "resetScores": "リセット", "moveRecord": "出牌記録", "recordIO": "保存／読込", "puzzles": "詰み問題", "passCall": "パス", "modeSolo": "AI 対戦", "modeLocal": "同端末対戦", "modeP2P": "オンライン", "applyStart": "適用して開始", "cancel": "キャンセル" },
-  "ko": { "name": "한국어", "appTitle": "스카트", "help": "도움말", "close": "닫기", "language": "언어", "auto": "자동 감지", "download": "오프라인 HTML 저장", "checkUpdate": "업데이트 확인 및 설치", "updates": "업데이트하려면 '업데이트 확인 및 설치'를 선택하세요.", "downloadHelp": "현재 버전을 오프라인 HTML 파일로 저장합니다.", "fixedVersion": "이 HTML 파일은 온라인에서도 자동 업데이트되지 않습니다.", "moreApps": "TaiOne의 다른 앱 보기 ↗", "feedbackLink": "문제 신고 / 제안", "play": "내기", "undo": "↶ 무르기", "forward": "↷ 앞으로", "evalBtn": "◎ 평가", "newRound": "↺ 새 판", "modeMenu": "☰ 모드", "share": "공유", "tabTable": "테이블", "tabTracker": "카운팅", "tabRecord": "기보", "tabEval": "평가", "scoreboard": "누적 점수", "resetScores": "초기화", "moveRecord": "플레이 기록", "recordIO": "저장 / 불러오기", "puzzles": "퍼즐", "passCall": "패스", "modeSolo": "AI 대전", "modeLocal": "패스 앤 플레이", "modeP2P": "온라인", "applyStart": "적용 및 시작", "cancel": "취소" },
-  "es": { "name": "Español", "appTitle": "Skat Clásico", "help": "Ayuda", "close": "Cerrar", "language": "Idioma", "auto": "Automático", "download": "Descargar HTML sin conexión", "checkUpdate": "Buscar actualizaciones e instalar", "updates": "Para actualizar esta app instalada, pulsa «Buscar actualizaciones e instalar».", "downloadHelp": "Guarda la versión actual como archivo HTML sin conexión.", "fixedVersion": "Este archivo HTML nunca se actualiza solo, ni siquiera en línea.", "moreApps": "Ver otras apps de TaiOne ↗", "feedbackLink": "Informar error / Sugerencia", "play": "Jugar", "undo": "↶ Deshacer", "forward": "↷ Avanzar", "evalBtn": "◎ Eval", "newRound": "↺ Nueva", "modeMenu": "☰ Modo", "share": "Compartir", "tabTable": "Mesa", "tabTracker": "Cartas", "tabRecord": "Registro", "tabEval": "Eval", "scoreboard": "Marcador", "resetScores": "Reiniciar", "applyStart": "Aplicar e iniciar", "cancel": "Cancelar" },
-  "pt": { "name": "Português", "appTitle": "Skat Clássico", "help": "Ajuda", "close": "Fechar", "language": "Idioma", "auto": "Automático", "download": "Baixar HTML offline", "checkUpdate": "Verificar atualizações e instalar", "updates": "Para atualizar este app instalado, selecione «Verificar atualizações e instalar».", "downloadHelp": "Salva a versão atual como um arquivo HTML offline.", "fixedVersion": "Este arquivo HTML nunca se atualiza sozinho, mesmo online.", "moreApps": "Ver outros apps de TaiOne ↗", "feedbackLink": "Relatar problema / Sugestão", "play": "Jogar", "undo": "↶ Desfazer", "forward": "↷ Avançar", "evalBtn": "◎ Aval", "newRound": "↺ Nova", "modeMenu": "☰ Modo", "share": "Compartilhar", "tabTable": "Mesa", "tabTracker": "Cartas", "tabRecord": "Registro", "tabEval": "Aval", "scoreboard": "Placar", "resetScores": "Zerar", "applyStart": "Aplicar e iniciar", "cancel": "Cancelar" },
-  "fr": { "name": "Français", "appTitle": "Skat Classique", "help": "Aide", "close": "Fermer", "language": "Langue", "auto": "Automatique", "download": "Télécharger le HTML hors ligne", "checkUpdate": "Vérifier les mises à jour et installer", "updates": "Pour mettre à jour l’app installée, choisissez « Vérifier les mises à jour et installer ».", "downloadHelp": "Enregistre la version actuelle en fichier HTML hors ligne.", "fixedVersion": "Ce fichier HTML ne se met jamais à jour automatiquement, même en ligne.", "moreApps": "Voir les autres apps de TaiOne ↗", "feedbackLink": "Signaler un problème / Idée", "play": "Jouer", "undo": "↶ Annuler", "forward": "↷ Avancer", "evalBtn": "◎ Éval", "newRound": "↺ Nouvelle", "modeMenu": "☰ Mode", "share": "Partager", "tabTable": "Table", "tabTracker": "Cartes", "tabRecord": "Historique", "tabEval": "Éval", "scoreboard": "Score", "resetScores": "Réinit.", "applyStart": "Appliquer et démarrer", "cancel": "Annuler" },
-  "de": { "name": "Deutsch", "appTitle": "Skat Klassisch", "help": "Hilfe", "close": "Schließen", "language": "Sprache", "auto": "Automatisch", "download": "Offline-HTML herunterladen", "checkUpdate": "Nach Updates suchen & installieren", "updates": "Tippe zum Aktualisieren auf „Nach Updates suchen & installieren“.", "downloadHelp": "Speichert diese Version als eigenständige Offline-HTML-Datei.", "fixedVersion": "Diese HTML-Datei aktualisiert sich auch online niemals automatisch.", "moreApps": "Weitere Apps von TaiOne ↗", "feedbackLink": "Problem melden / Wunsch", "play": "Spielen", "discardAction": "Drücken (2)", "undo": "↶ Zurück", "forward": "↷ Vorwärts", "evalBtn": "◎ Bewertung", "newRound": "↺ Neu", "modeMenu": "☰ Modus", "share": "Teilen", "tabTable": "Tisch", "tabTracker": "Karten", "tabRecord": "Protokoll", "tabEval": "Bewertung", "scoreboard": "Spielstand", "resetScores": "Zurücksetzen", "bidTitle": "Reizen", "passCall": "Weg", "holdAction": "Ja ({n})", "bidAction": "Reize {n}", "skatPickUp": "Skat aufnehmen (2 drücken)", "skatHand": "Hand spielen (+1)", "declarerProgress": "Alleinspieler {p} / 61", "applyStart": "Übernehmen & Start", "cancel": "Abbrechen" },
-  "it": { "name": "Italiano", "appTitle": "Skat Classico", "help": "Aiuto", "close": "Chiudi", "language": "Lingua", "auto": "Automatico", "download": "Scarica HTML offline", "checkUpdate": "Cerca aggiornamenti e installa", "updates": "Per aggiornare l’app installata, scegli «Cerca aggiornamenti e installa».", "downloadHelp": "Salva la versione attuale come file HTML offline.", "fixedVersion": "Questo file HTML non si aggiorna mai da solo, nemmeno online.", "moreApps": "Scopri le altre app di TaiOne ↗", "feedbackLink": "Segnala problema / Idea", "play": "Gioca", "undo": "↶ Annulla", "forward": "↷ Avanti", "evalBtn": "◎ Valuta", "newRound": "↺ Nuova", "modeMenu": "☰ Modo", "share": "Condividi", "tabTable": "Tavolo", "tabTracker": "Carte", "tabRecord": "Registro", "tabEval": "Valuta", "scoreboard": "Punteggio", "resetScores": "Azzera", "applyStart": "Applica e avvia", "cancel": "Annulla" },
-  "ru": { "name": "Русский", "appTitle": "Скат", "help": "Справка", "close": "Закрыть", "language": "Язык", "auto": "Автоопределение", "download": "Скачать офлайн HTML", "checkUpdate": "Проверить обновления и установить", "updates": "Для обновления нажмите «Проверить обновления и установить».", "downloadHelp": "Сохранить текущую версию как автономный файл HTML.", "fixedVersion": "Этот файл HTML никогда не обновляется автоматически, даже онлайн.", "moreApps": "Другие приложения TaiOne ↗", "feedbackLink": "Сообщить об ошибке / Идея", "play": "Ход", "undo": "↶ Отмена", "forward": "↷ Вперёд", "evalBtn": "◎ Оценка", "newRound": "↺ Новая", "modeMenu": "☰ Режим", "share": "Поделиться", "tabTable": "Стол", "tabTracker": "Счёт карт", "tabRecord": "Запись", "tabEval": "Оценка", "scoreboard": "Счёт", "resetScores": "Сброс", "applyStart": "Применить и начать", "cancel": "Отмена" },
-  "tr": { "name": "Türkçe", "appTitle": "Klasik Skat", "help": "Yardım", "close": "Kapat", "language": "Dil", "auto": "Otomatik", "download": "Çevrimdışı HTML indir", "checkUpdate": "Güncellemeleri kontrol et ve yükle", "updates": "Güncellemek için «Güncellemeleri kontrol et ve yükle» seçeneğini kullanın.", "downloadHelp": "Geçerli sürümü çevrimdışı HTML dosyası olarak kaydeder.", "fixedVersion": "Bu HTML dosyası çevrimiçi olsa bile kendini güncellemez.", "moreApps": "TaiOne’un diğer uygulamaları ↗", "feedbackLink": "Sorun bildir / Öneri", "play": "Oyna", "undo": "↶ Geri al", "forward": "↷ İleri", "evalBtn": "◎ Analiz", "newRound": "↺ Yeni", "modeMenu": "☰ Mod", "share": "Paylaş", "tabTable": "Masa", "tabTracker": "Takip", "tabRecord": "Kayıt", "tabEval": "Analiz", "scoreboard": "Skor", "resetScores": "Sıfırla", "applyStart": "Uygula ve Başlat", "cancel": "İptal" },
-  "ar": { "name": "العربية", "appTitle": "سكات الكلاسيكية", "help": "مساعدة", "close": "إغلاق", "language": "اللغة", "auto": "تلقائي", "download": "تنزيل HTML دون اتصال", "checkUpdate": "التحقق من التحديثات والتثبيت", "updates": "للتحديث، اختر «التحقق من التحديثات والتثبيت».", "downloadHelp": "يحفظ الإصدار الحالي كملف HTML دون اتصال.", "fixedVersion": "لا يتحدث ملف HTML هذا تلقائيًا حتى عند الاتصال بالإنترنت.", "moreApps": "استكشف تطبيقات TaiOne الأخرى ↗", "feedbackLink": "الإبلاغ عن مشكلة / اقتراح", "play": "لعب", "undo": "↶ تراجع", "forward": "↷ للأمام", "evalBtn": "◎ تقييم", "newRound": "↺ جولة جديدة", "modeMenu": "☰ الوضع", "share": "مشاركة", "tabTable": "الطاولة", "tabTracker": "العد", "tabRecord": "السجل", "tabEval": "تقييم", "scoreboard": "النتائج", "resetScores": "إعادة ضبط", "applyStart": "تطبيق وبدء", "cancel": "إلغاء" },
-  "hi": { "name": "हिन्दी", "appTitle": "स्कैट क्लासिक", "help": "सहायता", "close": "बंद करें", "language": "भाषा", "auto": "स्वचालित", "download": "ऑफ़लाइन HTML डाउनलोड करें", "checkUpdate": "अपडेट जांचें और इंस्टॉल करें", "updates": "अपडेट करने के लिए «अपडेट जांचें और इंस्टॉल करें» चुनें।", "downloadHelp": "वर्तमान संस्करण को ऑफ़लाइन HTML फ़ाइल के रूप में सहेजें।", "fixedVersion": "यह HTML फ़ाइल ऑनलाइन होने पर भी स्वतः अपडेट नहीं होती।", "moreApps": "TaiOne के अन्य ऐप देखें ↗", "feedbackLink": "समस्या रिपोर्ट / सुझाव", "play": "चलें", "undo": "↶ पूर्ववत", "forward": "↷ आगे", "evalBtn": "◎ मूल्यांकन", "newRound": "↺ नया", "modeMenu": "☰ मोड", "share": "साझा करें", "tabTable": "मेज़", "tabTracker": "ट्रैकर", "tabRecord": "रिकॉर्ड", "tabEval": "मूल्यांकन", "scoreboard": "स्कोरबोर्ड", "resetScores": "रीसेट", "applyStart": "लागू करें और शुरू करें", "cancel": "रद्द करें" },
-  "bn": { "name": "বাংলা", "appTitle": "স্ক্যাট ক্লাসিক", "help": "সহায়তা", "close": "বন্ধ", "language": "ভাষা", "auto": "স্বয়ংক্রিয়", "download": "অফলাইন HTML ডাউনলোড", "checkUpdate": "আপডেট পরীক্ষা ও ইনস্টল", "updates": "আপডেট করতে «আপডেট পরীক্ষা ও ইনস্টল» নির্বাচন করুন।", "downloadHelp": "বর্তমান সংস্করণটি অফলাইন HTML ফাইল হিসেবে সংরক্ষণ করে।", "fixedVersion": "এই HTML ফাইলটি অনলাইনে থাকলেও স্বয়ংক্রিয়ভাবে আপডেট হয় না।", "moreApps": "TaiOne-এর অন্য অ্যাপ দেখুন ↗", "feedbackLink": "সমস্যা জানান / পরামর্শ", "play": "খেলুন", "undo": "↶ পূর্বাবস্থা", "forward": "↷ সামনে", "evalBtn": "◎ মূল্যায়ন", "newRound": "↺ নতুন", "modeMenu": "☰ মোড", "share": "শেয়ার", "tabTable": "টেবিল", "tabTracker": "ট্র্যাকার", "tabRecord": "রেকর্ড", "tabEval": "মূল্যায়ন", "scoreboard": "স্কোরবোর্ড", "resetScores": "রিসেট", "applyStart": "প্রয়োগ ও শুরু", "cancel": "বাতিল" },
-  "id": { "name": "Bahasa Indonesia", "appTitle": "Skat Klasik", "help": "Bantuan", "close": "Tutup", "language": "Bahasa", "auto": "Otomatis", "download": "Unduh HTML luring", "checkUpdate": "Periksa pembaruan & pasang", "updates": "Untuk memperbarui, pilih «Periksa pembaruan & pasang».", "downloadHelp": "Simpan versi ini sebagai berkas HTML luring.", "fixedVersion": "Berkas HTML ini tidak pernah memperbarui diri, bahkan saat daring.", "moreApps": "Lihat aplikasi TaiOne lainnya ↗", "feedbackLink": "Laporkan masalah / Saran", "play": "Mainkan", "undo": "↶ Urungkan", "forward": "↷ Maju", "evalBtn": "◎ Eval", "newRound": "↺ Baru", "modeMenu": "☰ Mode", "share": "Bagikan", "tabTable": "Meja", "tabTracker": "Pelacak", "tabRecord": "Catatan", "tabEval": "Eval", "scoreboard": "Skor", "resetScores": "Reset", "applyStart": "Terapkan & Mulai", "cancel": "Batal" },
-  "vi": { "name": "Tiếng Việt", "appTitle": "Bài Skat", "help": "Trợ giúp", "close": "Đóng", "language": "Ngôn ngữ", "auto": "Tự động", "download": "Tải HTML ngoại tuyến", "checkUpdate": "Kiểm tra & cài bản cập nhật", "updates": "Để cập nhật, chọn «Kiểm tra & cài bản cập nhật».", "downloadHelp": "Lưu phiên bản hiện tại dưới dạng tệp HTML ngoại tuyến.", "fixedVersion": "Tệp HTML này không bao giờ tự cập nhật, kể cả khi trực tuyến.", "moreApps": "Xem thêm ứng dụng của TaiOne ↗", "feedbackLink": "Báo lỗi / Đề xuất", "play": "Đánh", "undo": "↶ Hoàn tác", "forward": "↷ Tiến", "evalBtn": "◎ Đánh giá", "newRound": "↺ Ván mới", "modeMenu": "☰ Chế độ", "share": "Chia sẻ", "tabTable": "Bàn", "tabTracker": "Đếm bài", "tabRecord": "Lịch sử", "tabEval": "Đánh giá", "scoreboard": "Bảng điểm", "resetScores": "Đặt lại", "applyStart": "Áp dụng & Bắt đầu", "cancel": "Hủy" },
-  "th": { "name": "ไทย", "appTitle": "สกาต", "help": "วิธีใช้", "close": "ปิด", "language": "ภาษา", "auto": "อัตโนมัติ", "download": "ดาวน์โหลด HTML ออฟไลน์", "checkUpdate": "ตรวจสอบและติดตั้งอัปเดต", "updates": "หากต้องการอัปเดต ให้เลือก «ตรวจสอบและติดตั้งอัปเดต»", "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์", "fixedVersion": "ไฟล์ HTML นี้จะไม่อัปเดตเองแม้จะออนไลน์อยู่", "moreApps": "ดูแอปอื่นของ TaiOne ↗", "feedbackLink": "แจ้งปัญหา / ข้อเสนอแนะ", "play": "ลงไพ่", "undo": "↶ ย้อนกลับ", "forward": "↷ ไปข้างหน้า", "evalBtn": "◎ ประเมิน", "newRound": "↺ ตาใหม่", "modeMenu": "☰ โหมด", "share": "แชร์", "tabTable": "โต๊ะ", "tabTracker": "นับไพ่", "tabRecord": "บันทึก", "tabEval": "ประเมิน", "scoreboard": "คะแนน", "resetScores": "รีเซ็ต", "applyStart": "ใช้งานและเริ่ม", "cancel": "ยกเลิก" }
+  "ja": { "name": "日本語", "appTitle": "スカート", "help": "ヘルプ", "close": "閉じる", "language": "言語", "auto": "自動検出", "download": "オフライン HTML を保存", "checkUpdate": "更新を確認してインストール", "updates": "更新するには「更新を確認してインストール」を選択してください。", "downloadHelp": "現在の版をオフライン HTML として保存します。", "fixedVersion": "この HTML ファイルはオンラインでも自動更新されません。", "moreApps": "TaiOne の他のアプリを見る ↗", "feedbackLink": "不具合報告・要望", "play": "出す", "undo": "↶ 待った", "forward": "↷ 進む", "evalBtn": "◎ 評価", "newRound": "↺ 新局", "modeMenu": "☰ モード", "share": "共有", "tabTable": "卓", "tabTracker": "記録表", "tabRecord": "棋譜", "tabEval": "評価", "scoreboard": "累計スコア", "resetScores": "リセット", "seatName0": "南", "seatName1": "西", "seatName2": "東", "seatYou": "{seat}（あなた）", "moveRecord": "出牌記録", "recordIO": "保存／読込", "puzzles": "詰み問題", "passCall": "パス", "modeSolo": "AI 対戦", "modeLocal": "同端末対戦", "modeP2P": "オンライン", "applyStart": "適用して開始", "cancel": "キャンセル" },
+  "ko": { "name": "한국어", "appTitle": "스카트", "help": "도움말", "close": "닫기", "language": "언어", "auto": "자동 감지", "download": "오프라인 HTML 저장", "checkUpdate": "업데이트 확인 및 설치", "updates": "업데이트하려면 '업데이트 확인 및 설치'를 선택하세요.", "downloadHelp": "현재 버전을 오프라인 HTML 파일로 저장합니다.", "fixedVersion": "이 HTML 파일은 온라인에서도 자동 업데이트되지 않습니다.", "moreApps": "TaiOne의 다른 앱 보기 ↗", "feedbackLink": "문제 신고 / 제안", "play": "내기", "undo": "↶ 무르기", "forward": "↷ 앞으로", "evalBtn": "◎ 평가", "newRound": "↺ 새 판", "modeMenu": "☰ 모드", "share": "공유", "tabTable": "테이블", "tabTracker": "카운팅", "tabRecord": "기보", "tabEval": "평가", "scoreboard": "누적 점수", "resetScores": "초기화", "seatName0": "남", "seatName1": "서", "seatName2": "동", "seatYou": "{seat} (나)", "moveRecord": "플레이 기록", "recordIO": "저장 / 불러오기", "puzzles": "퍼즐", "passCall": "패스", "modeSolo": "AI 대전", "modeLocal": "패스 앤 플레이", "modeP2P": "온라인", "applyStart": "적용 및 시작", "cancel": "취소" },
+  "es": { "name": "Español", "appTitle": "Skat Clásico", "help": "Ayuda", "close": "Cerrar", "language": "Idioma", "auto": "Automático", "download": "Descargar HTML sin conexión", "checkUpdate": "Buscar actualizaciones e instalar", "updates": "Para actualizar esta app instalada, pulsa «Buscar actualizaciones e instalar».", "downloadHelp": "Guarda la versión actual como archivo HTML sin conexión.", "fixedVersion": "Este archivo HTML nunca se actualiza solo, ni siquiera en línea.", "moreApps": "Ver otras apps de TaiOne ↗", "feedbackLink": "Informar error / Sugerencia", "play": "Jugar", "undo": "↶ Deshacer", "forward": "↷ Avanzar", "evalBtn": "◎ Eval", "newRound": "↺ Nueva", "modeMenu": "☰ Modo", "share": "Compartir", "tabTable": "Mesa", "tabTracker": "Cartas", "tabRecord": "Registro", "tabEval": "Eval", "scoreboard": "Marcador", "resetScores": "Reiniciar", "seatName0": "Sur", "seatName1": "Oeste", "seatName2": "Este", "seatYou": "{seat} (Tú)", "applyStart": "Aplicar e iniciar", "cancel": "Cancelar" },
+  "pt": { "name": "Português", "appTitle": "Skat Clássico", "help": "Ajuda", "close": "Fechar", "language": "Idioma", "auto": "Automático", "download": "Baixar HTML offline", "checkUpdate": "Verificar atualizações e instalar", "updates": "Para atualizar este app instalado, selecione «Verificar atualizações e instalar».", "downloadHelp": "Salva a versão atual como um arquivo HTML offline.", "fixedVersion": "Este arquivo HTML nunca se atualiza sozinho, mesmo online.", "moreApps": "Ver outros apps de TaiOne ↗", "feedbackLink": "Relatar problema / Sugestão", "play": "Jogar", "undo": "↶ Desfazer", "forward": "↷ Avançar", "evalBtn": "◎ Aval", "newRound": "↺ Nova", "modeMenu": "☰ Modo", "share": "Compartilhar", "tabTable": "Mesa", "tabTracker": "Cartas", "tabRecord": "Registro", "tabEval": "Aval", "scoreboard": "Placar", "resetScores": "Zerar", "seatName0": "Sul", "seatName1": "Oeste", "seatName2": "Leste", "seatYou": "{seat} (Você)", "applyStart": "Aplicar e iniciar", "cancel": "Cancelar" },
+  "fr": { "name": "Français", "appTitle": "Skat Classique", "help": "Aide", "close": "Fermer", "language": "Langue", "auto": "Automatique", "download": "Télécharger le HTML hors ligne", "checkUpdate": "Vérifier les mises à jour et installer", "updates": "Pour mettre à jour l’app installée, choisissez « Vérifier les mises à jour et installer ».", "downloadHelp": "Enregistre la version actuelle en fichier HTML hors ligne.", "fixedVersion": "Ce fichier HTML ne se met jamais à jour automatiquement, même en ligne.", "moreApps": "Voir les autres apps de TaiOne ↗", "feedbackLink": "Signaler un problème / Idée", "play": "Jouer", "undo": "↶ Annuler", "forward": "↷ Avancer", "evalBtn": "◎ Éval", "newRound": "↺ Nouvelle", "modeMenu": "☰ Mode", "share": "Partager", "tabTable": "Table", "tabTracker": "Cartes", "tabRecord": "Historique", "tabEval": "Éval", "scoreboard": "Score", "resetScores": "Réinit.", "seatName0": "Sud", "seatName1": "Ouest", "seatName2": "Est", "seatYou": "{seat} (Vous)", "applyStart": "Appliquer et démarrer", "cancel": "Annuler" },
+  "de": { "name": "Deutsch", "appTitle": "Skat Klassisch", "help": "Hilfe", "close": "Schließen", "language": "Sprache", "auto": "Automatisch", "download": "Offline-HTML herunterladen", "checkUpdate": "Nach Updates suchen & installieren", "updates": "Tippe zum Aktualisieren auf „Nach Updates suchen & installieren“.", "downloadHelp": "Speichert diese Version als eigenständige Offline-HTML-Datei.", "fixedVersion": "Diese HTML-Datei aktualisiert sich auch online niemals automatisch.", "moreApps": "Weitere Apps von TaiOne ↗", "feedbackLink": "Problem melden / Wunsch", "play": "Spielen", "discardAction": "Drücken (2)", "undo": "↶ Zurück", "forward": "↷ Vorwärts", "evalBtn": "◎ Bewertung", "newRound": "↺ Neu", "modeMenu": "☰ Modus", "share": "Teilen", "tabTable": "Tisch", "tabTracker": "Karten", "tabRecord": "Protokoll", "tabEval": "Bewertung", "scoreboard": "Spielstand", "resetScores": "Zurücksetzen", "seatName0": "Süd", "seatName1": "West", "seatName2": "Ost", "seatYou": "{seat} (Du)", "bidTitle": "Reizen", "passCall": "Weg", "holdAction": "Ja ({n})", "bidAction": "Reize {n}", "skatPickUp": "Skat aufnehmen (2 drücken)", "skatHand": "Hand spielen (+1)", "declarerProgress": "Alleinspieler {p} / 61", "applyStart": "Übernehmen & Start", "cancel": "Abbrechen" },
+  "it": { "name": "Italiano", "appTitle": "Skat Classico", "help": "Aiuto", "close": "Chiudi", "language": "Lingua", "auto": "Automatico", "download": "Scarica HTML offline", "checkUpdate": "Cerca aggiornamenti e installa", "updates": "Per aggiornare l’app installata, scegli «Cerca aggiornamenti e installa».", "downloadHelp": "Salva la versione attuale come file HTML offline.", "fixedVersion": "Questo file HTML non si aggiorna mai da solo, nemmeno online.", "moreApps": "Scopri le altre app di TaiOne ↗", "feedbackLink": "Segnala problema / Idea", "play": "Gioca", "undo": "↶ Annulla", "forward": "↷ Avanti", "evalBtn": "◎ Valuta", "newRound": "↺ Nuova", "modeMenu": "☰ Modo", "share": "Condividi", "tabTable": "Tavolo", "tabTracker": "Carte", "tabRecord": "Registro", "tabEval": "Valuta", "scoreboard": "Punteggio", "resetScores": "Azzera", "seatName0": "Sud", "seatName1": "Ovest", "seatName2": "Est", "seatYou": "{seat} (Tu)", "applyStart": "Applica e avvia", "cancel": "Annulla" },
+  "ru": { "name": "Русский", "appTitle": "Скат", "help": "Справка", "close": "Закрыть", "language": "Язык", "auto": "Автоопределение", "download": "Скачать офлайн HTML", "checkUpdate": "Проверить обновления и установить", "updates": "Для обновления нажмите «Проверить обновления и установить».", "downloadHelp": "Сохранить текущую версию как автономный файл HTML.", "fixedVersion": "Этот файл HTML никогда не обновляется автоматически, даже онлайн.", "moreApps": "Другие приложения TaiOne ↗", "feedbackLink": "Сообщить об ошибке / Идея", "play": "Ход", "undo": "↶ Отмена", "forward": "↷ Вперёд", "evalBtn": "◎ Оценка", "newRound": "↺ Новая", "modeMenu": "☰ Режим", "share": "Поделиться", "tabTable": "Стол", "tabTracker": "Счёт карт", "tabRecord": "Запись", "tabEval": "Оценка", "scoreboard": "Счёт", "resetScores": "Сброс", "seatName0": "Юг", "seatName1": "Запад", "seatName2": "Восток", "seatYou": "{seat} (Вы)", "applyStart": "Применить и начать", "cancel": "Отмена" },
+  "tr": { "name": "Türkçe", "appTitle": "Klasik Skat", "help": "Yardım", "close": "Kapat", "language": "Dil", "auto": "Otomatik", "download": "Çevrimdışı HTML indir", "checkUpdate": "Güncellemeleri kontrol et ve yükle", "updates": "Güncellemek için «Güncellemeleri kontrol et ve yükle» seçeneğini kullanın.", "downloadHelp": "Geçerli sürümü çevrimdışı HTML dosyası olarak kaydeder.", "fixedVersion": "Bu HTML dosyası çevrimiçi olsa bile kendini güncellemez.", "moreApps": "TaiOne’un diğer uygulamaları ↗", "feedbackLink": "Sorun bildir / Öneri", "play": "Oyna", "undo": "↶ Geri al", "forward": "↷ İleri", "evalBtn": "◎ Analiz", "newRound": "↺ Yeni", "modeMenu": "☰ Mod", "share": "Paylaş", "tabTable": "Masa", "tabTracker": "Takip", "tabRecord": "Kayıt", "tabEval": "Analiz", "scoreboard": "Skor", "resetScores": "Sıfırla", "seatName0": "Güney", "seatName1": "Batı", "seatName2": "Doğu", "seatYou": "{seat} (Sen)", "applyStart": "Uygula ve Başlat", "cancel": "İptal" },
+  "ar": { "name": "العربية", "appTitle": "سكات الكلاسيكية", "help": "مساعدة", "close": "إغلاق", "language": "اللغة", "auto": "تلقائي", "download": "تنزيل HTML دون اتصال", "checkUpdate": "التحقق من التحديثات والتثبيت", "updates": "للتحديث، اختر «التحقق من التحديثات والتثبيت».", "downloadHelp": "يحفظ الإصدار الحالي كملف HTML دون اتصال.", "fixedVersion": "لا يتحدث ملف HTML هذا تلقائيًا حتى عند الاتصال بالإنترنت.", "moreApps": "استكشف تطبيقات TaiOne الأخرى ↗", "feedbackLink": "الإبلاغ عن مشكلة / اقتراح", "play": "لعب", "undo": "↶ تراجع", "forward": "↷ للأمام", "evalBtn": "◎ تقييم", "newRound": "↺ جولة جديدة", "modeMenu": "☰ الوضع", "share": "مشاركة", "tabTable": "الطاولة", "tabTracker": "العد", "tabRecord": "السجل", "tabEval": "تقييم", "scoreboard": "النتائج", "resetScores": "إعادة ضبط", "seatName0": "جنوب", "seatName1": "غرب", "seatName2": "شرق", "seatYou": "{seat} (أنت)", "applyStart": "تطبيق وبدء", "cancel": "إلغاء" },
+  "hi": { "name": "हिन्दी", "appTitle": "स्कैट क्लासिक", "help": "सहायता", "close": "बंद करें", "language": "भाषा", "auto": "स्वचालित", "download": "ऑफ़लाइन HTML डाउनलोड करें", "checkUpdate": "अपडेट जांचें और इंस्टॉल करें", "updates": "अपडेट करने के लिए «अपडेट जांचें और इंस्टॉल करें» चुनें।", "downloadHelp": "वर्तमान संस्करण को ऑफ़लाइन HTML फ़ाइल के रूप में सहेजें।", "fixedVersion": "यह HTML फ़ाइल ऑनलाइन होने पर भी स्वतः अपडेट नहीं होती।", "moreApps": "TaiOne के अन्य ऐप देखें ↗", "feedbackLink": "समस्या रिपोर्ट / सुझाव", "play": "चलें", "undo": "↶ पूर्ववत", "forward": "↷ आगे", "evalBtn": "◎ मूल्यांकन", "newRound": "↺ नया", "modeMenu": "☰ मोड", "share": "साझा करें", "tabTable": "मेज़", "tabTracker": "ट्रैकर", "tabRecord": "रिकॉर्ड", "tabEval": "मूल्यांकन", "scoreboard": "स्कोरबोर्ड", "resetScores": "रीसेट", "seatName0": "दक्षिण", "seatName1": "पश्चिम", "seatName2": "पूर्व", "seatYou": "{seat} (आप)", "applyStart": "लागू करें और शुरू करें", "cancel": "रद्द करें" },
+  "bn": { "name": "বাংলা", "appTitle": "স্ক্যাট ক্লাসিক", "help": "সহায়তা", "close": "বন্ধ", "language": "ভাষা", "auto": "স্বয়ংক্রিয়", "download": "অফলাইন HTML ডাউনলোড", "checkUpdate": "আপডেট পরীক্ষা ও ইনস্টল", "updates": "আপডেট করতে «আপডেট পরীক্ষা ও ইনস্টল» নির্বাচন করুন।", "downloadHelp": "বর্তমান সংস্করণটি অফলাইন HTML ফাইল হিসেবে সংরক্ষণ করে।", "fixedVersion": "এই HTML ফাইলটি অনলাইনে থাকলেও স্বয়ংক্রিয়ভাবে আপডেট হয় না।", "moreApps": "TaiOne-এর অন্য অ্যাপ দেখুন ↗", "feedbackLink": "সমস্যা জানান / পরামর্শ", "play": "খেলুন", "undo": "↶ পূর্বাবস্থা", "forward": "↷ সামনে", "evalBtn": "◎ মূল্যায়ন", "newRound": "↺ নতুন", "modeMenu": "☰ মোড", "share": "শেয়ার", "tabTable": "টেবিল", "tabTracker": "ট্র্যাকার", "tabRecord": "রেকর্ড", "tabEval": "মূল্যায়ন", "scoreboard": "স্কোরবোর্ড", "resetScores": "রিসেট", "seatName0": "দক্ষিণ", "seatName1": "পশ্চিম", "seatName2": "পূর্ব", "seatYou": "{seat} (আপনি)", "applyStart": "প্রয়োগ ও শুরু", "cancel": "বাতিল" },
+  "id": { "name": "Bahasa Indonesia", "appTitle": "Skat Klasik", "help": "Bantuan", "close": "Tutup", "language": "Bahasa", "auto": "Otomatis", "download": "Unduh HTML luring", "checkUpdate": "Periksa pembaruan & pasang", "updates": "Untuk memperbarui, pilih «Periksa pembaruan & pasang».", "downloadHelp": "Simpan versi ini sebagai berkas HTML luring.", "fixedVersion": "Berkas HTML ini tidak pernah memperbarui diri, bahkan saat daring.", "moreApps": "Lihat aplikasi TaiOne lainnya ↗", "feedbackLink": "Laporkan masalah / Saran", "play": "Mainkan", "undo": "↶ Urungkan", "forward": "↷ Maju", "evalBtn": "◎ Eval", "newRound": "↺ Baru", "modeMenu": "☰ Mode", "share": "Bagikan", "tabTable": "Meja", "tabTracker": "Pelacak", "tabRecord": "Catatan", "tabEval": "Eval", "scoreboard": "Skor", "resetScores": "Reset", "seatName0": "Selatan", "seatName1": "Barat", "seatName2": "Timur", "seatYou": "{seat} (Anda)", "applyStart": "Terapkan & Mulai", "cancel": "Batal" },
+  "vi": { "name": "Tiếng Việt", "appTitle": "Bài Skat", "help": "Trợ giúp", "close": "Đóng", "language": "Ngôn ngữ", "auto": "Tự động", "download": "Tải HTML ngoại tuyến", "checkUpdate": "Kiểm tra & cài bản cập nhật", "updates": "Để cập nhật, chọn «Kiểm tra & cài bản cập nhật».", "downloadHelp": "Lưu phiên bản hiện tại dưới dạng tệp HTML ngoại tuyến.", "fixedVersion": "Tệp HTML này không bao giờ tự cập nhật, kể cả khi trực tuyến.", "moreApps": "Xem thêm ứng dụng của TaiOne ↗", "feedbackLink": "Báo lỗi / Đề xuất", "play": "Đánh", "undo": "↶ Hoàn tác", "forward": "↷ Tiến", "evalBtn": "◎ Đánh giá", "newRound": "↺ Ván mới", "modeMenu": "☰ Chế độ", "share": "Chia sẻ", "tabTable": "Bàn", "tabTracker": "Đếm bài", "tabRecord": "Lịch sử", "tabEval": "Đánh giá", "scoreboard": "Bảng điểm", "resetScores": "Đặt lại", "seatName0": "Nam", "seatName1": "Tây", "seatName2": "Đông", "seatYou": "{seat} (Bạn)", "applyStart": "Áp dụng & Bắt đầu", "cancel": "Hủy" },
+  "th": { "name": "ไทย", "appTitle": "สกาต", "help": "วิธีใช้", "close": "ปิด", "language": "ภาษา", "auto": "อัตโนมัติ", "download": "ดาวน์โหลด HTML ออฟไลน์", "checkUpdate": "ตรวจสอบและติดตั้งอัปเดต", "updates": "หากต้องการอัปเดต ให้เลือก «ตรวจสอบและติดตั้งอัปเดต»", "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์", "fixedVersion": "ไฟล์ HTML นี้จะไม่อัปเดตเองแม้จะออนไลน์อยู่", "moreApps": "ดูแอปอื่นของ TaiOne ↗", "feedbackLink": "แจ้งปัญหา / ข้อเสนอแนะ", "play": "ลงไพ่", "undo": "↶ ย้อนกลับ", "forward": "↷ ไปข้างหน้า", "evalBtn": "◎ ประเมิน", "newRound": "↺ ตาใหม่", "modeMenu": "☰ โหมด", "share": "แชร์", "tabTable": "โต๊ะ", "tabTracker": "นับไพ่", "tabRecord": "บันทึก", "tabEval": "ประเมิน", "scoreboard": "คะแนน", "resetScores": "รีเซ็ต", "seatName0": "ใต้", "seatName1": "ตะวันตก", "seatName2": "ตะวันออก", "seatYou": "{seat} (คุณ)", "applyStart": "ใช้งานและเริ่ม", "cancel": "ยกเลิก" }
 };
 
 const messages = { en: Object.assign({}, _baseEn) };
@@ -5832,7 +5920,16 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     return s;
   };
-  const seatLabel = s => t('seatName' + s);
+  const rawSeatLabel = s => t('seatName' + s);
+  const seatLabel = s => {
+    const base = rawSeatLabel(s);
+    const viewer = activeViewerSeat();
+    const curHidden = $('passCurtain') && !$('passCurtain').hidden;
+    if (viewer >= 0 && s === viewer && (playMode !== 'local' || !curHidden)) {
+      return t('seatYou', { seat: base });
+    }
+    return base;
+  };
   const fmtPts = n => (n > 0 ? '+' + n : String(SC.normZero(n)));
 
   function showToast(msg) {
@@ -6196,7 +6293,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const turnS = SC.currentTurnSeat(state);
     if (humanSeats().length >= 2 && turnS >= 0 && seatKinds[turnS] === 'human' && curtainRevealedForSeat !== turnS) {
       pendingPassSeat = turnS;
-      $('curtainTitle').textContent = t('curtainTitle', { name: seatLabel(turnS) });
+      $('curtainTitle').textContent = t('curtainTitle', { name: rawSeatLabel(turnS) });
       $('curtainDesc').textContent = t('curtainDesc');
       el.hidden = false;
     } else {
@@ -7154,6 +7251,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!evalEnabled || !state || curHidden) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       if (mBar) mBar.hidden = true;
       return;
@@ -7161,12 +7259,14 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!allowed) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
       body.innerHTML = '<p class="eval-empty">' + t('evalDisabledMulti') + '</p>';
       if (mBar) mBar.hidden = true;
       return;
     }
     pill.textContent = t('evalOn');
     pill.classList.add('on');
+    pill.setAttribute('aria-pressed', 'true');
     const vis = SC.visibleState(state, viewer);
     const ev = AI.evaluatePosition(vis, viewer, prefs.aiLevel);
     body.replaceChildren();
@@ -7344,7 +7444,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const row = document.createElement('div');
       row.className = 'seat-cfg-row';
       const lbl = document.createElement('span');
-      lbl.textContent = seatLabel(s);
+      lbl.textContent = playMode === 'local' ? rawSeatLabel(s) : seatLabel(s);
       const selKind = document.createElement('select');
       selKind.className = 'ctrl-select';
       selKind.dataset.seatKind = String(s);
@@ -7551,6 +7651,7 @@ if (typeof module !== 'undefined' && module.exports) {
       else startNewRound();
     };
     $('resultReplayBtn').onclick = () => { resultHiddenForReview = true; renderResultOverlay(); renderActionButtons(); };
+    if ($('resultCloseBtn')) $('resultCloseBtn').onclick = () => { resultHiddenForReview = true; renderResultOverlay(); renderActionButtons(); };
 
     // Toolbar & Mobile quick strip
     $('undoBtn').onclick = requestUndo;
@@ -7561,10 +7662,12 @@ if (typeof module !== 'undefined' && module.exports) {
       renderEval();
       renderActionButtons();
       renderActionPanels();
+      if (evalEnabled && !evalAllowedForSeat(activeViewerSeat())) showToast(t('evalDisabledMulti'));
       if (evalEnabled) switchTab('eval');
     };
     $('evalToggleBtn').onclick = toggleEval;
     $('mqEvalBtn').onclick = toggleEval;
+    if ($('evalStatusTag')) $('evalStatusTag').onclick = toggleEval;
     const startFresh = () => {
       const inProgress = Boolean(state && state.phase !== 'roundEnd' && state.phase !== 'misdeal' && state.actionLog.length > 0);
       if (inProgress && !newRoundArmTimer) {
