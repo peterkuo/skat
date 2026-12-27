@@ -100,6 +100,11 @@ node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).t
 - **驗證全綠**：`node --test tools/verify.mjs`（17/17 PASS）、`node tools/test-crypto-p2p.mjs`（PASS）、`node tools/state-test.mjs`（1000 games, 0 errors）、`node tools/test-e2e-edge.mjs`（PASS, 0px mobile overflow, 0 errors）、`stability-lint.mjs skat`（0 error(s), 0 warn(s)）、`stability-smoke.mjs skat`（5/5 gates）。
 
 ## 撲克版面與互動規範對齊紀錄（2026-12-27，維持 `v002`）
+- **`v004`（2026-12-27，Wave 2 撲克家族對齊）**：
+  - **`R163` 綠絨桌校準護眼主題**：6 組色票＋自訂 `<input type="color">`（含亮度自動推導表層與 ≥7:1 文字對比）、深色模式記牌器/4 張 J 置頂條/評估/結算全面 token 化（`--suit-red: #ff8c82`、`--suit-black: var(--ink)`、四色花色深色提亮）。
+  - **桌機可調寬側欄與容器響應縮放**：新增 `#paneResizer`（`300px–50%` 上限 `640px`、雙擊重設 `344px`、鍵盤可調、記憶持久化）及 `@container sidepane` 階梯放大記牌器與數字。
+  - **P2P 連線大廳與規範拉齊**：`#p2pLobbyBox` 補「連線大廳」標題（收斂於 `☰ 模式`、單機首屏純淨）；`#language` 移入「？」外觀偏好（`R100`）；`#helpDialog` 移至首個 `<dialog>`（`R168`）；修復 `t(key)` raw fallback（`R095`）；對齊 `R105`/`R115`/`R154` 並更新 `version.js`、`index.html`、`offline.html`（`v004`）。
+  - **驗收全過**：`verify.mjs` 17/17、`stability-lint` 0 error/0 warn、`differential`/`properties`/`crypto-p2p`/`state-test` (1000 games, 0 errors)、`test-e2e-edge.mjs` (0 errors)、`stability-smoke` 8/8。
 - 依最新修訂之 `POKER-GAME-SPEC.md` 完成 5 項規範對齊並重建 `offline.html`：
   1. **桌機 `>= 960px` 左側 100% 全滿屏大牌桌**：以 CSS Grid ＋ `.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方（零重複 id、不影響手機頂列），並於桌機媒體查詢中以 `clamp()` 自適應放大手牌、吃墩區、明牌條與對手牌背尺寸，保持 `1280×800` 與 `de`/`ar`/`zh-TW` 全數 `0px` 水平溢出。
   2. **明確標示玩家方位與家別（18 語系）**：於 `locales.js` 補齊全部 18 語系之 `seatName0/1/2` 與 `seatYou`（如 `南家（你）`、`South (You)`、`Süd (Du)`）；`app.js` 區分 `rawSeatLabel`（防偷窺遮罩與多人同機設定）與 `seatLabel`（牌桌座位、計分板、斷門表、叫牌與出牌紀錄、結算明細一致標示玩家自身方位）。

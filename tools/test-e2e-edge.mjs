@@ -105,6 +105,7 @@ async function run() {
   ws = await cdpClient(pageTarget.webSocketDebuggerUrl);
   await ws.send('Page.enable');
   await ws.send('Runtime.enable');
+  try { await ws.send('Browser.setDownloadBehavior', { behavior: 'deny' }); } catch { /* ignore */ }
 
   // 3. Desktop 1280x800 check (pin ?lang=en so assertions are OS-locale deterministic)
   await ws.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -163,6 +164,42 @@ async function run() {
   assert.equal(desk.seat2Name, 'East');
   assert.ok(desk.scoreboardText.includes('South (You)'), 'Scoreboard must include South (You)');
   assert.ok(desk.voidText.includes('South (You)'), 'Void tracker must include South (You)');
+
+  // R163 shell themes, R168 dialog order, R100 language in Help, resizable sidebar check
+  assert.equal(await ev(ws, `!document.querySelector('header .lang-select')`), true, 'R100: #language must not be in header');
+  assert.equal(await ev(ws, `document.querySelector('dialog')?.id`), 'helpDialog', 'R168: helpDialog must be first <dialog>');
+  const rzCheck = await ev(ws, `(() => {
+    const rz = document.getElementById('paneResizer');
+    const before = document.querySelector('.topbar').getBoundingClientRect().width;
+    rz.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
+    rz.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
+    const after = document.querySelector('.topbar').getBoundingClientRect().width;
+    const dmH = document.querySelector('#deckMatrix .dm-cell')?.getBoundingClientRect().height || 0;
+    rz.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    const reset = document.querySelector('.topbar').getBoundingClientRect().width;
+    return { before, after, dmH, reset };
+  })()`);
+  assert.ok(rzCheck.after >= rzCheck.before + 50, 'Sidebar resizer must widen sidebar: ' + JSON.stringify(rzCheck));
+  assert.ok(rzCheck.dmH >= 28, 'Tracker matrix cells must scale up when widened: ' + JSON.stringify(rzCheck));
+  assert.ok(Math.abs(rzCheck.reset - 344) <= 2, 'Double-click resizer must reset to 344px: ' + JSON.stringify(rzCheck));
+  const shCheck = await ev(ws, `(() => {
+    document.getElementById('help').click();
+    document.querySelector('#helpShellSwatches .shell-swatch[data-swatch="pineDark"]').click();
+    const dark = document.documentElement.dataset.shell + ':' + document.documentElement.dataset.themeTone;
+    const inp = document.getElementById('helpShellColor');
+    inp.value = '#182430'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const custom = document.documentElement.dataset.shell + ':' + document.documentElement.dataset.themeTone;
+    document.querySelector('#helpShellSwatches .shell-swatch[data-swatch="warm"]').click();
+    document.getElementById('helpDialog').close();
+    document.getElementById('modeBtn').click();
+    document.querySelector('#modeSegRow .seg-btn[data-mode="p2p"]').click();
+    const lobbyTitle = document.querySelector('#p2pLobbyBox .p2p-lobby-title')?.textContent;
+    document.getElementById('modeDialog').close();
+    return { dark, custom, lobbyTitle };
+  })()`);
+  assert.equal(shCheck.dark, 'pineDark:dark');
+  assert.equal(shCheck.custom, 'custom:dark');
+  assert.equal(shCheck.lobbyTitle, 'Online Lobby', 'P2P lobby title must appear in Mode menu');
 
   // 4. Button Liveness Audit: Eval (both toolbar AND status pill button!), Sort, Share QR <svg>, Mode (Solo -> Pass&Play auto-fill!), Puzzles, Record IO, Help
   const evalCheck = await ev(ws, `(() => {
