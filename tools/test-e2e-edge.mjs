@@ -1,20 +1,20 @@
-// Gate 6: Real Headless Edge Dual-Viewport E2E + Button Liveness + offline.html file:// + de/ar RTL
+// Gate 6: Real Headless Chrome Dual-Viewport E2E + Button Liveness + offline.html file:// + de/ar RTL
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isAllowedPreviewFile } from './preview.mjs';
 
-const EDGE_PATHS = [
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const CHROME_PATHS = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
 ];
-const BROWSER = EDGE_PATHS.find(p => existsSync(p));
-if (!BROWSER) throw new Error('No Chromium/Edge executable found for E2E');
+const BROWSER = CHROME_PATHS.find(p => existsSync(p));
+if (!BROWSER) throw new Error('No Chromium/Chrome executable found for E2E');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -24,7 +24,7 @@ const MIME = {
 
 const appRoot = resolve('.');
 let server;
-let proc;
+let proc, profileDir;
 let ws;
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -85,10 +85,12 @@ async function run() {
   const port = server.address().port;
   const baseUrl = `http://127.0.0.1:${port}/`;
 
-  // 2. Spawn headless Edge with DevTools protocol on random free port
+  // 2. Spawn headless Chrome with DevTools protocol on random free port
   const dbgPort = 9300 + Math.floor(Math.random() * 500);
+  profileDir = mkdtempSync(resolve(tmpdir(), 'qa-chrome-'));
   proc = spawn(BROWSER, [
-    '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
+    '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check',
+    '--headless=new', '--disable-gpu', '--disable-dev-shm-usage',
     `--remote-debugging-port=${dbgPort}`, 'about:blank'
   ], { stdio: 'ignore' });
 
@@ -297,7 +299,13 @@ async function run() {
   // 5. Extreme locales check: de (longest strings) and ar (RTL)
   for (const loc of ['de', 'ar', 'zh-TW']) {
     await ws.send('Page.navigate', { url: `${baseUrl}?lang=${loc}` });
-    await sleep(350);
+    // A controlled page may briefly render the service-worker launch redirect.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const ready = await ev(ws, 'document.readyState === "complete" && document.documentElement.lang === ' +
+        JSON.stringify(loc) + ' && !!document.getElementById("seat0Name")?.textContent').catch(() => false);
+      if (ready) break;
+      await sleep(100);
+    }
     const lc = await ev(ws, `({
       lang: document.documentElement.lang,
       dir: document.documentElement.dir,
@@ -351,9 +359,19 @@ async function run() {
 run().catch(err => {
   console.error('E2E FAILED:', err);
   process.exitCode = 1;
-}).finally(() => {
-  try { if (ws) ws.close(); } catch { /* ignore */ }
-  try { if (proc) proc.kill(); } catch { /* ignore */ }
+}).finally(async () => {
+  if (ws) {
+    try { await Promise.race([ws.send('Browser.close'), sleep(1500)]); } catch { /* already closed */ }
+    ws.close();
+  }
+  if (proc?.pid && proc.exitCode === null) {
+    await Promise.race([new Promise(resolve => proc.once('exit', resolve)), sleep(1500)]);
+    if (proc.exitCode === null && proc.signalCode === null) proc.kill();
+  }
+  if (profileDir) {
+    try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+    catch (err) { console.warn('Cannot remove test profile:', err.message); process.exitCode = 1; }
+  }
   try {
     if (server) {
       server.closeAllConnections?.();
