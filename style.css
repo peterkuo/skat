@@ -861,3 +861,5 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.table-felt[data-ai-waiting="1"] { cursor: pointer; }

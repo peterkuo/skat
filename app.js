@@ -470,6 +470,7 @@
   function applyFeltAndColors() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
+    if ($('helpAiSpeedSelect')) $('helpAiSpeedSelect').value = prefs.aiSpeed || 'normal';
     if ($('helpFourColor')) $('helpFourColor').checked = Boolean(prefs.fourColor);
     applyShellTheme();
   }
@@ -516,6 +517,8 @@
     resultHiddenForReview = false;
     if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
     renderAll();
+    // Resume only at the live end of solo history. Earlier positions stay paused.
+    if (playMode === 'solo' && !redoStack.length) scheduleAiIfNeeded();
     showToast(t('redoDone'));
   }
 
@@ -684,6 +687,44 @@
     }
   }
 
+  let aiPendingRun = null;
+  let trickHoldRun = null;
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, bid: 1000, hold: 1300 },
+    normal: { play: 900,  bid: 700,  hold: 1000 },
+    fast:   { play: 450,  bid: 350,  hold: 900  }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (trickHoldTimer && trickHoldRun) {
+      const fn = trickHoldRun;
+      clearTimeout(trickHoldTimer);
+      trickHoldTimer = null;
+      trickHoldRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    if (aiTimer && aiPendingRun) {
+      const fn = aiPendingRun;
+      clearTimeout(aiTimer);
+      aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    return false;
+  }
+
   // ---- AI Scheduling ----
   function scheduleAiIfNeeded() {
     if (aiTimer || trickHoldTimer) return;
@@ -698,8 +739,12 @@
     const expectedEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
     const expectedRound = Number.isInteger(state.roundNo) ? state.roundNo : roundNumber;
     const expectedSeq = Number.isInteger(state.seq) ? state.seq : 0;
-    aiTimer = setTimeout(() => {
+    const timing = currentSpeedTiming();
+    const delay = state.phase === 'playing' ? timing.play : timing.bid;
+    const runMove = () => {
       aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
       if (!state || SC.currentTurnSeat(state) !== seat) return;
       if ((state.controllerEpoch || 0) !== expectedEpoch || (state.roundNo || 1) !== expectedRound || (state.seq || 0) !== expectedSeq) return;
       const vis = SC.visibleState(state, seat);
@@ -723,7 +768,10 @@
         const card = AI.choosePlay(vis, seat, lvl, seed);
         if (card >= 0) commitPlay(seat, card, { expectedEpoch });
       }
-    }, state.phase === 'playing' ? 320 : 280);
+    };
+    aiPendingRun = runMove;
+    setAiWaitingFlag(true);
+    aiTimer = setTimeout(runMove, delay);
   }
 
   // ---- Action Commits ----
@@ -846,14 +894,19 @@
       displayTrickOverride = res.trick;
       renderAll();
       if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
-      trickHoldTimer = setTimeout(() => {
+      const finishHold = () => {
         trickHoldTimer = null;
+        trickHoldRun = null;
+        setAiWaitingFlag(false);
         displayTrickOverride = null;
         if (res.roundEnded) finalizeRoundIfNeeded();
         updatePassCurtain();
         renderAll();
         scheduleAiIfNeeded();
-      }, res.roundEnded ? 700 : 820);
+      };
+      trickHoldRun = finishHold;
+      setAiWaitingFlag(true);
+      trickHoldTimer = setTimeout(finishHold, currentSpeedTiming().hold);
       return;
     }
     if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
@@ -1880,12 +1933,10 @@
 
   function safeCopy(text) {
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(t('copied'))).catch(() => showToast(t('copied')));
-        return;
-      }
+      copyWithFallback(text).then(() => showToast(t('copied'))).catch(() => showToast(t('copyFailed')));
+      return;
     } catch { /* fallback below */ }
-    showToast(t('copied'));
+    showToast(t('copyFailed'));
   }
 
   // ---- Wire Events ----
@@ -1912,6 +1963,16 @@
     });
 
     $('helpFeltSelect').onchange = e => { prefs.felt = e.target.value; savePrefs(); applyFeltAndColors(); };
+    if ($('helpAiSpeedSelect')) {
+      $('helpAiSpeedSelect').onchange = e => { prefs.aiSpeed = e.target.value; savePrefs(); };
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', e => {
+        if (e.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     $('helpFourColor').onchange = e => { prefs.fourColor = e.target.checked; savePrefs(); applyFeltAndColors(); renderAll(); };
     document.querySelectorAll('#helpShellSwatches .shell-swatch').forEach(btn => {
       btn.onclick = () => { prefs.shellTheme = btn.dataset.swatch || 'warm'; savePrefs(); applyShellTheme(); };
@@ -2353,3 +2414,26 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Clipboard access can be unavailable even on a secure origin.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.readOnly = true;
+  field.value = text;
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+  (active?.closest('dialog[open]') || document.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}

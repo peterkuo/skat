@@ -875,7 +875,8 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-</style>
+
+.table-felt[data-ai-waiting="1"] { cursor: pointer; }</style>
 </head>
 <body>
   <div class="app-shell">
@@ -1227,6 +1228,13 @@ html[data-felt="linen"] .combo-preview { color: #6e4e00; }
               <option value="dark" data-text="feltDark">Low-Glare Dark</option>
             </select>
           </label>
+          <label class="field-check"><span data-text="aiSpeed">AI speed</span>
+            <select id="helpAiSpeedSelect" class="ctrl-select">
+              <option value="slow" data-text="speedSlow">Slow (1.4s)</option>
+              <option value="normal" data-text="speedNormal">Normal (0.9s)</option>
+              <option value="fast" data-text="speedFast">Fast (0.45s)</option>
+            </select>
+          </label>
           <label class="switch-row"><input id="helpFourColor" type="checkbox"><span data-text="fourColor">4-Color suits</span></label>
         </div>
         <div class="shell-theme-group">
@@ -1281,7 +1289,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
         <a id="feedbackLink" class="more-apps-link feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=skat&amp;v=v004&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / Suggest / Wishlist</a>
       </footer>
     </div>
@@ -1430,7 +1438,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v004';
+const RELEASE = 'v005';
 </script>
 <script>
 'use strict';
@@ -1627,6 +1635,10 @@ const _baseEn = {
   "feltLinen": "Warm Linen",
   "feltNavy": "Deep Navy",
   "feltDark": "Low-Glare Dark",
+  "aiSpeed": "AI speed",
+  "speedSlow": "Slow (1.4s)",
+  "speedNormal": "Normal (0.9s)",
+  "speedFast": "Fast (0.45s)",
   "fourColor": "4-Color suits (colorblind-friendly)",
   "applyStart": "Apply & Start",
   "cancel": "Cancel",
@@ -1864,6 +1876,10 @@ const _overrides = {
     "feltLinen": "暖麻米",
     "feltNavy": "深海軍藍",
     "feltDark": "低對比暗色",
+    "aiSpeed": "電腦出牌速度",
+    "speedSlow": "慢（1.4秒）",
+    "speedNormal": "適中（0.9秒）",
+    "speedFast": "快（0.45秒）",
     "fourColor": "四色花色（色盲友善）",
     "applyStart": "套用並開局",
     "cancel": "取消",
@@ -2083,6 +2099,10 @@ const _overrides = {
     "feltLinen": "暖麻米",
     "feltNavy": "深海军蓝",
     "feltDark": "低对比暗色",
+    "aiSpeed": "电脑出牌速度",
+    "speedSlow": "慢（1.4秒）",
+    "speedNormal": "适中（0.9秒）",
+    "speedFast": "快（0.45秒）",
     "fourColor": "四色花色（色盲友善）",
     "applyStart": "套用并开局",
     "cancel": "取消",
@@ -2147,6 +2167,29 @@ function detectLanguage(languages, fallbackLang) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { messages, detectLanguage };
+}
+
+for (const [code, labels] of Object.entries({
+  "en": {"copyFailed":"Copy failed"},
+  "zh-TW": {"copyFailed":"複製失敗"},
+  "zh-CN": {"copyFailed":"复制失败"},
+  "ja": {"copyFailed":"コピーできませんでした"},
+  "ko": {"copyFailed":"복사 실패"},
+  "es": {"copyFailed":"No se pudo copiar"},
+  "pt": {"copyFailed":"Falha ao copiar"},
+  "fr": {"copyFailed":"Échec de la copie"},
+  "de": {"copyFailed":"Kopieren fehlgeschlagen"},
+  "it": {"copyFailed":"Copia non riuscita"},
+  "ru": {"copyFailed":"Не удалось скопировать"},
+  "tr": {"copyFailed":"Kopyalama başarısız"},
+  "ar": {"copyFailed":"تعذّر النسخ"},
+  "hi": {"copyFailed":"कॉपी नहीं हुआ"},
+  "bn": {"copyFailed":"কপি করা যায়নি"},
+  "id": {"copyFailed":"Gagal menyalin"},
+  "vi": {"copyFailed":"Không thể sao chép"},
+  "th": {"copyFailed":"คัดลอกไม่สำเร็จ"}
+})) {
+  if (messages[code]) Object.assign(messages[code], labels);
 }
 </script>
 <script>
@@ -6365,6 +6408,7 @@ if (typeof module !== 'undefined' && module.exports) {
   function applyFeltAndColors() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
+    if ($('helpAiSpeedSelect')) $('helpAiSpeedSelect').value = prefs.aiSpeed || 'normal';
     if ($('helpFourColor')) $('helpFourColor').checked = Boolean(prefs.fourColor);
     applyShellTheme();
   }
@@ -6411,6 +6455,8 @@ if (typeof module !== 'undefined' && module.exports) {
     resultHiddenForReview = false;
     if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
     renderAll();
+    // Resume only at the live end of solo history. Earlier positions stay paused.
+    if (playMode === 'solo' && !redoStack.length) scheduleAiIfNeeded();
     showToast(t('redoDone'));
   }
 
@@ -6579,6 +6625,44 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
+  let aiPendingRun = null;
+  let trickHoldRun = null;
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, bid: 1000, hold: 1300 },
+    normal: { play: 900,  bid: 700,  hold: 1000 },
+    fast:   { play: 450,  bid: 350,  hold: 900  }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (trickHoldTimer && trickHoldRun) {
+      const fn = trickHoldRun;
+      clearTimeout(trickHoldTimer);
+      trickHoldTimer = null;
+      trickHoldRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    if (aiTimer && aiPendingRun) {
+      const fn = aiPendingRun;
+      clearTimeout(aiTimer);
+      aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    return false;
+  }
+
   // ---- AI Scheduling ----
   function scheduleAiIfNeeded() {
     if (aiTimer || trickHoldTimer) return;
@@ -6593,8 +6677,12 @@ if (typeof module !== 'undefined' && module.exports) {
     const expectedEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
     const expectedRound = Number.isInteger(state.roundNo) ? state.roundNo : roundNumber;
     const expectedSeq = Number.isInteger(state.seq) ? state.seq : 0;
-    aiTimer = setTimeout(() => {
+    const timing = currentSpeedTiming();
+    const delay = state.phase === 'playing' ? timing.play : timing.bid;
+    const runMove = () => {
       aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
       if (!state || SC.currentTurnSeat(state) !== seat) return;
       if ((state.controllerEpoch || 0) !== expectedEpoch || (state.roundNo || 1) !== expectedRound || (state.seq || 0) !== expectedSeq) return;
       const vis = SC.visibleState(state, seat);
@@ -6618,7 +6706,10 @@ if (typeof module !== 'undefined' && module.exports) {
         const card = AI.choosePlay(vis, seat, lvl, seed);
         if (card >= 0) commitPlay(seat, card, { expectedEpoch });
       }
-    }, state.phase === 'playing' ? 320 : 280);
+    };
+    aiPendingRun = runMove;
+    setAiWaitingFlag(true);
+    aiTimer = setTimeout(runMove, delay);
   }
 
   // ---- Action Commits ----
@@ -6741,14 +6832,19 @@ if (typeof module !== 'undefined' && module.exports) {
       displayTrickOverride = res.trick;
       renderAll();
       if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
-      trickHoldTimer = setTimeout(() => {
+      const finishHold = () => {
         trickHoldTimer = null;
+        trickHoldRun = null;
+        setAiWaitingFlag(false);
         displayTrickOverride = null;
         if (res.roundEnded) finalizeRoundIfNeeded();
         updatePassCurtain();
         renderAll();
         scheduleAiIfNeeded();
-      }, res.roundEnded ? 700 : 820);
+      };
+      trickHoldRun = finishHold;
+      setAiWaitingFlag(true);
+      trickHoldTimer = setTimeout(finishHold, currentSpeedTiming().hold);
       return;
     }
     if (playMode === 'p2p' && p2pIsHost) broadcastStateSync();
@@ -7775,12 +7871,10 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function safeCopy(text) {
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(t('copied'))).catch(() => showToast(t('copied')));
-        return;
-      }
+      copyWithFallback(text).then(() => showToast(t('copied'))).catch(() => showToast(t('copyFailed')));
+      return;
     } catch { /* fallback below */ }
-    showToast(t('copied'));
+    showToast(t('copyFailed'));
   }
 
   // ---- Wire Events ----
@@ -7807,6 +7901,16 @@ if (typeof module !== 'undefined' && module.exports) {
     });
 
     $('helpFeltSelect').onchange = e => { prefs.felt = e.target.value; savePrefs(); applyFeltAndColors(); };
+    if ($('helpAiSpeedSelect')) {
+      $('helpAiSpeedSelect').onchange = e => { prefs.aiSpeed = e.target.value; savePrefs(); };
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', e => {
+        if (e.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     $('helpFourColor').onchange = e => { prefs.fourColor = e.target.checked; savePrefs(); applyFeltAndColors(); renderAll(); };
     document.querySelectorAll('#helpShellSwatches .shell-swatch').forEach(btn => {
       btn.onclick = () => { prefs.shellTheme = btn.dataset.swatch || 'warm'; savePrefs(); applyShellTheme(); };
@@ -8248,6 +8352,29 @@ if (typeof module !== 'undefined' && module.exports) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Clipboard access can be unavailable even on a secure origin.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.readOnly = true;
+  field.value = text;
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+  (active?.closest('dialog[open]') || document.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}
 </script>
 </body>
 </html>

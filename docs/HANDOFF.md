@@ -111,3 +111,11 @@ node -e "fetch('https://peterkuo.github.io/skat/version.js').then(r=>r.text()).t
   3. **Pointer-Events 隔離與 Hit-Test**：`.ta-slot` 與 `.card-btn svg.pcard-svg` 設為 `pointer-events: none`、`.card-btn` 設為 `pointer-events: auto`，並於 `tools/test-e2e-edge.mjs` 加入手牌 `document.elementFromPoint` 命中驗證。
   4. **消除偽按鈕與補齊結算關閉鍵**：將 `#evalStatusTag` 由 `<span>` 改為真正可點擊切換的 `<button type="button">`（同步 `aria-pressed` 與評估面板開關，手機達 `44px` 觸控高度）；於 `#roundResult` 結算彈窗右上角補齊 `#resultCloseBtn`（`×`，支援 RTL，關閉後主按鈕切換為「查看結算」）。
   5. **E2E 與靜態驗證全綠**：`node tools/offline.mjs`、`node --test tools/verify.mjs`（17/17 PASS）、`stability-lint.mjs skat`（0 error(s), 0 warn(s)）、`node tools/test-e2e-edge.mjs`（PASS：驗證桌機左側頂底對齊、牌面放大、手牌 Hit-Test、`South (You)`／`南家（你）`／`Süd (Du)`、`#evalStatusTag` 雙向切換、`p7-null-attack` 實戰終局 `#resultCloseBtn` 關閉與手機 `390×844` 四分頁 `0px` 溢出、0 console/page errors）。
+
+## 2026-12-29 · wave1 SKAT-P1-001
+
+單人前進至歷史末端才交回既有 scheduleAiIfNeeded 判斷下一手。保留中途回看，不改叫牌、出牌、棋力、同機或連線規則。 Chrome 桌機及手機尺寸離線檔、專案測試 17 項通過，靜態檢查無新增錯誤或警告。v005 僅本機預覽，未提交、未發布。
+
+## T5 靜態回測 · v005
+
+已處理 clipboard-missing-execcommand、moreapps-id-nonstandard。Chrome 網頁與離線版、專案測試 17 項及 strict 通過。沿用本機候選，未提交、未發布。
